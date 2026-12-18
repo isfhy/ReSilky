@@ -255,9 +255,27 @@ public struct ProcInspector: ProcessInspecting {
         (try? countDirectChildWebKitProcessesOrThrow(parentPID: parentPID)) ?? 0
     }
 
-    public static func currentUserWebKitProcessSnapshotOrThrow(uid: UInt32 = Darwin.getuid()) throws -> (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) {
+    private static let responsibilityPidFn: (@convention(c) (Int32) -> Int32)? = {
+        guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else {
+            return nil
+        }
+        return unsafeBitCast(sym, to: (@convention(c) (Int32) -> Int32).self)
+    }()
+
+    public static func responsiblePID(for pid: Int32) -> Int32? {
+        guard pid > 0, let fn = responsibilityPidFn else { return nil }
+        let resp = fn(pid)
+        return resp > 0 ? resp : nil
+    }
+
+    public static func currentUserWebKitProcessSnapshotOrThrow(
+        uid: UInt32 = Darwin.getuid(),
+        scopedToCurrentResponsibleProcess: Bool = true
+    ) throws -> (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) {
         let helper = ProcInspector()
         let pids = try helper.fetchAllPIDs()
+        let selfPID = Darwin.getpid()
+        let selfResp = scopedToCurrentResponsibleProcess ? Self.responsiblePID(for: selfPID) : nil
         var webContent: Set<Int32> = []
         var allWebKit: Set<Int32> = []
         for pid in pids where pid > 0 {
@@ -266,6 +284,15 @@ public struct ProcInspector: ProcessInspecting {
                   let path = helper.readExecPath(pid: pid),
                   path.contains("com.apple.WebKit") else {
                 continue
+            }
+            if let selfResp {
+                let procResp = Self.responsiblePID(for: pid)
+                let belongsToCurrentChain = (Int32(bsd.pbi_ppid) == selfPID)
+                    || (procResp == selfResp)
+                    || (procResp == selfPID)
+                if !belongsToCurrentChain {
+                    continue
+                }
             }
             allWebKit.insert(pid)
             if path.contains("com.apple.WebKit.WebContent") {

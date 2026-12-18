@@ -277,6 +277,9 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
         "ok": ok
     ]
     if !enumerationError.isEmpty { reportDict["enumerationError"] = enumerationError }
+    if let scopeResp = ProcInspector.responsiblePID(for: Darwin.getpid()) {
+        reportDict["scopeResponsiblePID"] = Int(scopeResp)
+    }
     if let footprintBytes { reportDict["physFootprintBytes"] = NSNumber(value: footprintBytes) }
     if let physFootprintMiB { reportDict["physFootprintMiB"] = physFootprintMiB }
 
