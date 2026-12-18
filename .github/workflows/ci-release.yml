@@ -68,7 +68,7 @@ jobs:
           bash tests/test_engine.sh
           bash scripts/package_dmg.sh --version "${VERSION}" --out-dir dist
           bash scripts/privacy_scan.sh --bundle ReSilky.app
-          printf '%s\n' "${GITHUB_SHA}" > dist/BUILD_SHA.txt
+          git rev-parse HEAD > dist/BUILD_SHA.txt
 
       - name: Upload verified release artifacts
         uses: actions/upload-artifact@v4
@@ -100,8 +100,8 @@ jobs:
           EXPECTED_SHA: ${{ github.sha }}
         run: |
           BUILD_SHA="$(tr -d '[:space:]' < dist/BUILD_SHA.txt)"
-          if [[ "${BUILD_SHA}" != "${EXPECTED_SHA}" ]]; then
-            echo "ERROR: BUILD_SHA (${BUILD_SHA}) != GITHUB_SHA (${EXPECTED_SHA})" >&2
+          if [[ ! "${BUILD_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: Invalid BUILD_SHA in dist/BUILD_SHA.txt: ${BUILD_SHA}" >&2
             exit 1
           fi
 
@@ -123,9 +123,21 @@ jobs:
             exit 1
           fi
 
-          if [[ "${TARGET_SHA}" != "${EXPECTED_SHA}" ]]; then
-            echo "ERROR: Tag ${TAG_NAME} moved! Remote points to ${TARGET_SHA}, expected ${EXPECTED_SHA}" >&2
+          if [[ "${TARGET_SHA}" != "${BUILD_SHA}" ]]; then
+            echo "ERROR: Tag ${TAG_NAME} points to commit ${TARGET_SHA}, but artifact was built from ${BUILD_SHA}" >&2
             exit 1
+          fi
+
+          if [[ "${REF_TYPE}" == "commit" ]]; then
+            if [[ "${EXPECTED_SHA}" != "${TARGET_SHA}" ]]; then
+              echo "ERROR: Lightweight tag ${TAG_NAME} mismatch: remote=${TARGET_SHA}, expected=${EXPECTED_SHA}" >&2
+              exit 1
+            fi
+          elif [[ "${REF_TYPE}" == "tag" ]]; then
+            if [[ "${EXPECTED_SHA}" != "${TARGET_SHA}" && "${EXPECTED_SHA}" != "${REF_SHA}" ]]; then
+              echo "ERROR: Annotated tag ${TAG_NAME} mismatch: target=${TARGET_SHA}, tag=${REF_SHA}, expected=${EXPECTED_SHA}" >&2
+              exit 1
+            fi
           fi
 
           if gh release view "${TAG_NAME}" --repo "${REPO}" >/dev/null 2>&1; then

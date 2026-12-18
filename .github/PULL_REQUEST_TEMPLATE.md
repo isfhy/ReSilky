@@ -4,10 +4,10 @@
 
 ## Change Type / 变更类型
 
-- [ ] Rules catalog update (`rules/builtin_rules.json` — MIT, no CLA required)
+- [ ] Rules catalog update (`rules/builtin_rules.json` + synced mirror `Sources/ReSilkyApp/Resources/builtin_rules.json` — MIT, no CLA required)
 - [ ] Documentation typo / translation fix (`README*`, `CONTRIBUTING.md`, etc.)
 
-> **Core Engine Policy (`Sources/`, `tests/`, `scripts/`, `Package.swift`)**: To preserve strict process-safety invariants and clean single-author copyright stewardship across `ReSilky` (`GPL-3.0-only`) without imposing CLAs, we follow an **Issue-First Policy** and do not merge external code PRs into core engine files. Please open an Issue (or a private advisory via `SECURITY.md`) with reproduction steps and diagnostic findings instead — all verified reports are credited in official release notes! / 核心引擎文件遵循「仅收 Issue、维护者统一净室实现」策略（免除 CLA 摩擦），请提交 Issue 反馈现象与复现线索（勿贴大段补丁代码），有效报告者均列入发行致谢。
+> **Core Engine Policy (`Sources/`, `tests/`, `scripts/`, `Package.swift`)**: To preserve strict process-safety invariants and clean single-author copyright stewardship across `ReSilky` (`GPL-3.0-only`) without imposing CLAs, we follow an **Issue-First Policy** and do not merge external code PRs into core engine files (`Sources/ReSilkyApp/Resources/builtin_rules.json` synced directly from `rules/builtin_rules.json` is explicitly exempt when submitting a `rules/` PR). Please open an Issue (or a private advisory via `SECURITY.md`) with reproduction steps and diagnostic findings instead — all verified reports are credited in official release notes! / 核心引擎文件遵循「仅收 Issue、维护者统一净室实现」策略（免除 CLA 摩擦；随 `rules/` PR 同步更新的 `Sources/ReSilkyApp/Resources/builtin_rules.json` 镜像明确豁免），请提交 Issue 反馈现象与复现线索（勿贴大段补丁代码），有效报告者均列入发行致谢。
 
 ## Safety & Verification Checklist / 安全与门禁核对
 

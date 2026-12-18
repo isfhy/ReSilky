@@ -482,12 +482,14 @@ if ! "${FAT_BIN}" --selftest-lifecycle > "${RUN_DIR}/lifecycle.json"; then
   cat "${RUN_DIR}/lifecycle.json" >&2 || true
   exit 1
 fi
-python3 - "${RUN_DIR}/selftest.json" "${RUN_DIR}/lifecycle.json" <<'PY'
+python3 - "${RUN_DIR}/selftest.json" "${RUN_DIR}/lifecycle.json" "${RULES_SRC}" <<'PY'
 import json, sys
 
 st = json.load(open(sys.argv[1], encoding="utf-8"))
+expected_rules = len(json.load(open(sys.argv[3], encoding="utf-8"))["targets"])
 assert st["schemaVersion"] == 2
-assert st["loadedRuleCount"] == 14
+assert expected_rules >= 14, f"Expected at least 14 builtin rules, got {expected_rules}"
+assert st["loadedRuleCount"] == expected_rules, f"loadedRuleCount {st['loadedRuleCount']} != rules catalog {expected_rules}"
 assert st["snapshot"]["canExecute"] is True
 
 lc = json.load(open(sys.argv[2], encoding="utf-8"))

@@ -6,16 +6,25 @@ import Testing
 
 @Suite("T04 & T10 · 硬保护零逃逸与规则防投毒")
 struct ProtectionAndRulesTests {
+    private func catalogTargetCount(in data: Data) throws -> Int {
+        let obj = try JSONSerialization.jsonObject(with: data)
+        let dict = try #require(obj as? [String: Any])
+        let targets = try #require(dict["targets"] as? [Any])
+        return targets.count
+    }
+
     @Test("T10: builtin_rules.json 与资源副本字节一致且通过严格校验")
     func builtinRulesMatchAndValidate() throws {
         let primaryData = try Data(contentsOf: TestFixtures.builtinRulesURL())
         let mirrorData = try Data(contentsOf: TestFixtures.appResourceRulesURL())
         #expect(primaryData == mirrorData)
+        let expectedCount = try catalogTargetCount(in: primaryData)
+        #expect(expectedCount >= 14)
 
         let loadResult = try RuleRegistry.load(externalData: nil, builtinData: primaryData)
         #expect(loadResult.source == .builtin)
         #expect(loadResult.catalog.schemaVersion == 2)
-        #expect(loadResult.catalog.targets.count == 14)
+        #expect(loadResult.catalog.targets.count == expectedCount)
 
         let byID = Dictionary(uniqueKeysWithValues: loadResult.catalog.targets.map { ($0.id, $0) })
         #expect(byID["quicklook"]?.identity.allBundleIDs.contains("com.apple.quicklook.QuickLookUIService") == true)
@@ -50,9 +59,11 @@ struct ProtectionAndRulesTests {
           "targets": []
         }
         """.utf8)
+        let expectedCount = try catalogTargetCount(in: builtinData)
+        #expect(expectedCount >= 14)
         let dupResult = try RuleRegistry.load(externalData: duplicateKeyJSON, builtinData: builtinData)
         #expect(dupResult.source == .builtinFallback)
-        #expect(dupResult.catalog.targets.count == 14)
+        #expect(dupResult.catalog.targets.count == expectedCount)
 
         // 2. Path traversal in relExec
         let pathEscapeJSON = Data("""

@@ -111,16 +111,18 @@ echo "UI static & JS syntax OK"
 echo "=== [4/5] Engine --selftest-json verification ==="
 JSON_OUT="$("${BIN_PATH}" --selftest-json)"
 REAL_HOST="$(hostname)"
-python3 - "${JSON_OUT}" "${REAL_HOST}" <<'PY'
+python3 - "${JSON_OUT}" "${REAL_HOST}" "${ROOT_DIR}/rules/builtin_rules.json" <<'PY'
 import json, sys
 
 data = json.loads(sys.argv[1])
 real_host = sys.argv[2]
+expected_rules = len(json.load(open(sys.argv[3], encoding="utf-8"))["targets"])
 
 assert data["appName"] == "ReSilky"
 assert data["bundleId"] == "com.isfhy.resilky"
 assert data["schemaVersion"] == 2
-assert data["loadedRuleCount"] == 14
+assert expected_rules >= 14, f"Expected at least 14 builtin rules, got {expected_rules}"
+assert data["loadedRuleCount"] == expected_rules
 
 snap = data["snapshot"]
 avail = snap["availability"]["available"]["_0"]
@@ -133,7 +135,7 @@ assert avail["hardwareModelName"] and avail["hardwareModelName"] != real_host
 
 targets = {t["id"]: t for t in snap["targets"]}
 verified_rules = [t for t in snap["targets"] if t["sourceKind"] == "verifiedRule"]
-assert len(verified_rules) == 14
+assert len(verified_rules) == expected_rules
 assert targets["dock"]["tier"] == "safe" and targets["dock"]["defaultChecked"] is True
 assert targets["notification_center"]["tier"] == "safe" and targets["notification_center"]["defaultChecked"] is True
 for repair_id in ("finder", "control_center", "system_ui_server", "pboard"):

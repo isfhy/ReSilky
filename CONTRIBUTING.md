@@ -30,7 +30,7 @@ ls -la "/Applications/YourApp.app/Contents/MacOS/"
 - **Never** submit rules for browsers, messaging apps, AI clients, IDEs, terminals, media players, note-taking apps, File Provider cloud drives, or macOS core daemons — `HardcodedProtectionPolicy` in `ReSilkyCore` enforces compiled system protections and blocks static rules from overriding primary apps.
 - **Never** add arbitrary filesystem paths, wildcard suffixes, or force-kill flags. Stateful apps may only use `gracefulQuitAndReopen`.
 - Include trilingual (`zh-Hans`, `zh-Hant`, `en`) descriptions with accurate impact notes.
-- Run `bash scripts/build.sh` (or sync `Sources/ReSilkyApp/Resources/builtin_rules.json` from `rules/builtin_rules.json`) and then run `bash scripts/test_all.sh` locally to verify `builtin_rules.json` schema parity and byte checks.
+- Run `bash scripts/build.sh` (or sync `Sources/ReSilkyApp/Resources/builtin_rules.json` from `rules/builtin_rules.json`) and then run `bash scripts/test_all.sh` locally to verify `builtin_rules.json` schema parity and byte checks. **Note**: Updating the synchronized mirror file `Sources/ReSilkyApp/Resources/builtin_rules.json` alongside a `rules/` PR is explicitly exempt from the `Sources/` Issue-First restriction, and local/CI rule-count assertions dynamically read `rules/builtin_rules.json` (no edits to `tests/` or `scripts/` are needed when adding a rule).
 
 ---
 
@@ -90,7 +90,7 @@ ls -la "/Applications/YourApp.app/Contents/MacOS/"
 - **严禁**提交浏览器、即时通讯、AI 客户端、IDE、终端、影音播放器、笔记软件、File Provider 网盘或系统核心守护进程——`ReSilkyCore` 中的 `HardcodedProtectionPolicy` 已在编译期硬锁系统绝对禁区，并禁止静态规则覆写主力工作软件；
 - **严禁**包含任意磁盘路径、宽泛后缀匹配或强杀字段；有状态应用仅允许 `gracefulQuitAndReopen`；
 - 请补齐简体中文（`zh-Hans`）、繁体中文（`zh-Hant`）与英文（`en`）文案及准确的影响提示；
-- 提交前先运行 `bash scripts/build.sh`（或将 `rules/builtin_rules.json` 同步到 `Sources/ReSilkyApp/Resources/builtin_rules.json`），再运行 `bash scripts/test_all.sh` 确保规则哈希同步与 Schema 校验全绿。
+- 提交前先运行 `bash scripts/build.sh`（或将 `rules/builtin_rules.json` 同步到 `Sources/ReSilkyApp/Resources/builtin_rules.json`），再运行 `bash scripts/test_all.sh` 确保规则哈希同步与 Schema 校验全绿。**说明**：随 `rules/` 规则 PR 同步更新镜像副本 `Sources/ReSilkyApp/Resources/builtin_rules.json` 明确豁免于 `Sources/` 的 Issue-First 限制；测试与门禁脚本会自动动态读取 `rules/builtin_rules.json` 的规则条目数，新增规则无需改动 `tests/` 或 `scripts/`。
 
 ### 2. 核心引擎策略、工程红线与本地验证（`Sources/`、`tests/`、`scripts/` · GPL-3.0-only —— 仅收 Issue 统一实现）
 
