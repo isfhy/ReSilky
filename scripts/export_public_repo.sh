@@ -116,7 +116,7 @@ if os.path.lexists(abs_out):
             print(f"ERROR: Target directory is not empty (pass --clean to replace): {abs_out}", file=sys.stderr)
             sys.exit(1)
         allowed_existing = {
-            ".resilky_export_marker", "Package.swift", "README.md", "README.zh-CN.md",
+            ".resilky_export_marker", "Package.swift", "README.md", "README.zh-CN.md", "README.zh-TW.md",
             "LICENSE", "TRADEMARKS.md", "CONTRIBUTING.md", "SECURITY.md", ".gitignore",
             "Sources", "assets", "tests", "rules", "scripts", ".github"
         }
@@ -147,6 +147,7 @@ WHITELIST_FILES=(
   "Package.swift"
   "README.md"
   "README.zh-CN.md"
+  "README.zh-TW.md"
   "LICENSE"
   "TRADEMARKS.md"
   "CONTRIBUTING.md"

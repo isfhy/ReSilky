@@ -101,6 +101,7 @@ WHITELIST_FILES = [
     "Package.swift",
     "README.md",
     "README.zh-CN.md",
+    "README.zh-TW.md",
     "LICENSE",
     "TRADEMARKS.md",
     "CONTRIBUTING.md",
