@@ -1,0 +1,138 @@
+name: ReSilky CI & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  ci:
+    name: Build, Unit Tests & Gates
+    runs-on: macos-15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print toolchain versions
+        run: |
+          swift --version
+          xcode-select -p
+          node --version
+          python3 --version
+
+      - name: Verify clean public repository tree (strict-tree privacy scan)
+        run: bash scripts/privacy_scan.sh --strict-tree .
+
+      - name: Run full quality gates (G1-G4 & 50-round lifecycle stress test)
+        run: bash scripts/test_all.sh --full
+
+  release:
+    name: Package & Publish GitHub Release
+    needs: ci
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Universal bundle & package DMG/ZIP
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ ! "${TAG_NAME}" =~ ^v[0-9]+(\.[0-9]+){1,2}(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "ERROR: Invalid release tag format: ${TAG_NAME}" >&2
+            exit 1
+          fi
+          VERSION="${TAG_NAME#v}"
+          echo "RELEASE_VERSION=${VERSION}" >> "${GITHUB_ENV}"
+          RESILKY_VERSION="${VERSION}" bash scripts/build.sh
+          bash tests/test_engine.sh
+          bash scripts/package_dmg.sh --version "${VERSION}" --out-dir dist
+
+      - name: Scan packaged bundle and ZIP archive for privacy leaks
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG_NAME#v}"
+          bash scripts/privacy_scan.sh ReSilky.app
+          TMP_ZIP="$(mktemp -d)"
+          ditto -xk "dist/ReSilky-${VERSION}-universal.zip" "${TMP_ZIP}"
+          bash scripts/privacy_scan.sh "${TMP_ZIP}/ReSilky.app"
+          rm -rf "${TMP_ZIP}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          VERSION: ${{ env.RELEASE_VERSION }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [[ "${TAG_NAME}" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          NOTES_FILE="$(mktemp -d)/release_notes.md"
+          python3 - "${NOTES_FILE}" <<'PY'
+          import os, sys, textwrap
+
+          notes_path = sys.argv[1]
+          tag = os.environ["TAG_NAME"]
+          ver = os.environ["VERSION"]
+          sums = open("dist/SHA256SUMS.txt", encoding="utf-8").read().strip()
+
+          body = textwrap.dedent(f"""\
+          ## ReSilky {tag}
+
+          Universal binary for **macOS 14.0 Sonoma and newer** (`arm64` + `x86_64`, ad-hoc signed open-source build).
+          Corresponding GPL-3.0-only Source: https://github.com/isfhy/ReSilky/tree/{tag}
+
+          ### Checksums (`SHA256`)
+          ```text
+          {sums}
+          ```
+
+          ### Installation (Unnotarized Open-Source Build)
+          1. Verify your downloaded archive (`ReSilky-{ver}-universal.dmg` or `.zip`) with:
+             ```bash
+             shasum -a 256 -c --ignore-missing SHA256SUMS.txt
+             ```
+          2. Open `ReSilky-{ver}-universal.dmg` (or extract `.zip`) and drag `ReSilky.app` to `/Applications`.
+          3. On first launch, use the **official macOS 15+ System Settings approval flow**:
+             - Double-click `ReSilky.app` once; when macOS warns that it cannot verify the developer, click **Done** (do **not** move to Trash).
+             - Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to `ReSilky.app` (confirm with your login password).
+
+          ### Build from Source
+          ```bash
+          git clone https://github.com/isfhy/ReSilky.git
+          cd ReSilky
+          git checkout {tag}
+          bash scripts/build.sh
+          ```
+          """)
+          open(notes_path, "w", encoding="utf-8").write(body)
+          PY
+
+          gh release create "${TAG_NAME}" \
+            "dist/ReSilky-${VERSION}-universal.dmg" \
+            "dist/ReSilky-${VERSION}-universal.zip" \
+            "dist/SHA256SUMS.txt" \
+            --verify-tag \
+            --title "ReSilky ${TAG_NAME}" \
+            --notes-file "${NOTES_FILE}" \
+            ${PRERELEASE_FLAG}

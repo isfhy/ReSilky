@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+.swiftpm/
+.resilky_build_tmp/
+ReSilky.app/
+dist/
+*.bc
+*.dmg
+*.zip
+SHA256SUMS.txt
+__pycache__/

@@ -1,0 +1,593 @@
+{
+  "schemaVersion": 2,
+  "targets": [
+    {
+      "id": "quicklook",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "safe",
+      "defaultChecked": true,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.quicklook.ThumbnailsAgent",
+        "altBundleIds": [
+          "com.apple.quicklook.thumbnail.ImageExtension",
+          "com.apple.quicklook.QuickLookUIService"
+        ],
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "agent",
+            "exactSystemPath": "/System/Library/Frameworks/QuickLookThumbnailing.framework/Support/com.apple.quicklook.ThumbnailsAgent",
+            "signingId": "com.apple.quicklook.ThumbnailsAgent",
+            "onRefresh": "sigterm"
+          },
+          {
+            "role": "extension",
+            "exactSystemPath": "/System/Library/ExtensionKit/Extensions/ImageThumbnailExtension.appex/Contents/MacOS/ImageThumbnailExtension",
+            "signingId": "com.apple.quicklook.thumbnail.ImageExtension",
+            "onRefresh": "sigterm"
+          },
+          {
+            "role": "uiService",
+            "exactSystemPath": "/System/Library/Frameworks/QuickLookUI.framework/Versions/A/XPCServices/QuickLookUIService.xpc/Contents/MacOS/QuickLookUIService",
+            "signingId": "com.apple.quicklook.QuickLookUIService",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 300,
+      "i18n": {
+        "zh-Hans": {
+          "name": "访达缩略图与预览",
+          "subtitle": "释放 QuickLook 预览与缩略图缓存（含 QuickLookUIService）",
+          "impactNote": "无弹窗 · 不影响任何原文件"
+        },
+        "zh-Hant": {
+          "name": "Finder 縮覽圖與預覽",
+          "subtitle": "釋放 QuickLook 預覽與縮覽圖快取（含 QuickLookUIService）",
+          "impactNote": "無彈窗 · 不影響任何原檔案"
+        },
+        "en": {
+          "name": "QuickLook & Previews",
+          "subtitle": "Clears QuickLook preview & thumbnail cache (incl. QuickLookUIService)",
+          "impactNote": "No prompt · Files remain untouched"
+        }
+      }
+    },
+    {
+      "id": "applespell",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "safe",
+      "defaultChecked": true,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.AppleSpell",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "service",
+            "exactSystemPath": "/System/Library/Services/AppleSpell.service/Contents/MacOS/AppleSpell",
+            "signingId": "com.apple.AppleSpell",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 120,
+      "i18n": {
+        "zh-Hans": {
+          "name": "系统拼写检查",
+          "subtitle": "释放后台文字联想与拼写检查残留内存",
+          "impactNote": "无弹窗 · 无状态服务按需重建"
+        },
+        "zh-Hant": {
+          "name": "系統拼寫檢查",
+          "subtitle": "釋放背景文字聯想與拼寫檢查殘留記憶體",
+          "impactNote": "無彈窗 · 無狀態服務按需重建"
+        },
+        "en": {
+          "name": "System Spellcheck",
+          "subtitle": "Releases stale text suggestion & spellcheck memory",
+          "impactNote": "No prompt · Stateless service respawns on demand"
+        }
+      }
+    },
+    {
+      "id": "notification_center",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "safe",
+      "defaultChecked": true,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.notificationcenterui",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "coreService",
+            "exactSystemPath": "/System/Library/CoreServices/NotificationCenter.app/Contents/MacOS/NotificationCenter",
+            "signingId": "com.apple.notificationcenterui",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 120,
+      "i18n": {
+        "zh-Hans": {
+          "name": "通知中心缓存",
+          "subtitle": "刷新 macOS 通知中心长驻界面缓存 · 不丢记录",
+          "impactNote": "无弹窗 · 系统自动重建"
+        },
+        "zh-Hant": {
+          "name": "通知中心快取",
+          "subtitle": "重新整理 macOS 通知中心常駐介面快取 · 不遺失記錄",
+          "impactNote": "無彈窗 · 系統自動重建"
+        },
+        "en": {
+          "name": "Notification Center",
+          "subtitle": "Refreshes Notification Center UI cache without losing history",
+          "impactNote": "No prompt · System respawns automatically"
+        }
+      }
+    },
+    {
+      "id": "dock",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "safe",
+      "defaultChecked": true,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.dock",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "coreService",
+            "exactSystemPath": "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock",
+            "signingId": "com.apple.dock",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 120,
+      "i18n": {
+        "zh-Hans": {
+          "name": "程序坞与桌面动画",
+          "subtitle": "重置窗口缩放与多桌面切换动画状态",
+          "impactNote": "屏幕将轻闪约 0.5 秒 · 演示或录屏时勿选"
+        },
+        "zh-Hant": {
+          "name": "Dock 與桌面動畫",
+          "subtitle": "重設視窗縮放與多桌面切換動畫狀態",
+          "impactNote": "螢幕將輕閃約 0.5 秒 · 簡報或錄影時勿選"
+        },
+        "en": {
+          "name": "Dock & Desktop Animations",
+          "subtitle": "Resets window scaling and Mission Control animations",
+          "impactNote": "Screen flashes ~0.5s · Skip during presentations"
+        }
+      }
+    },
+    {
+      "id": "sogou_input",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "safe",
+      "defaultChecked": true,
+      "alwaysShow": false,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.sogou.inputmethod.sogou",
+        "teamId": "DFD88F82SU",
+        "applePlatform": false,
+        "processes": [
+          {
+            "role": "inputMethodMain",
+            "relExec": "Contents/MacOS/SogouInput",
+            "signingId": "com.sogou.inputmethod.sogou",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": ["skipIfActiveInputSourceHasVisibleWindow"],
+      "thresholdMB": 200,
+      "i18n": {
+        "zh-Hans": {
+          "name": "搜狗输入法",
+          "subtitle": "静默轻刷输入法后台内存，不打断正在打字",
+          "impactNote": "后台静默重启 · 保留个人词库"
+        },
+        "zh-Hant": {
+          "name": "搜狗輸入法",
+          "subtitle": "靜默輕刷輸入法背景記憶體，不中斷打字",
+          "impactNote": "背景靜默重啟 · 保留個人詞庫"
+        },
+        "en": {
+          "name": "Sogou Input",
+          "subtitle": "Silent background refresh for input method memory",
+          "impactNote": "Silent restart · Preserves personal dictionary"
+        }
+      }
+    },
+    {
+      "id": "apple_scim",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "safe",
+      "defaultChecked": true,
+      "alwaysShow": false,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.SCIM-Container",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "inputMethodMain",
+            "exactSystemPath": "/System/Library/Input Methods/SCIM.app/Contents/MacOS/SCIM",
+            "signingId": "com.apple.SCIM-Container",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": ["skipIfActiveInputSourceHasVisibleWindow"],
+      "thresholdMB": 150,
+      "i18n": {
+        "zh-Hans": {
+          "name": "原生简体中文输入法",
+          "subtitle": "刷新系统自带拼音与五笔长驻进程",
+          "impactNote": "检测到正在打字或偏好窗口时自动跳过"
+        },
+        "zh-Hant": {
+          "name": "原生簡體中文輸入法",
+          "subtitle": "重新整理系統內建拼音與五筆常駐進程",
+          "impactNote": "偵測到正在輸入或設定視窗時自動略過"
+        },
+        "en": {
+          "name": "macOS Chinese Input",
+          "subtitle": "Refreshes built-in Chinese input daemon memory",
+          "impactNote": "Skips if candidate or preference window is visible"
+        }
+      }
+    },
+    {
+      "id": "synology_drive",
+      "adapterId": "synology_fail_closed_quit",
+      "tier": "optional",
+      "defaultChecked": false,
+      "alwaysShow": false,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.synology.CloudStationUI",
+        "altBundleIds": ["com.synology.CloudStation"],
+        "teamId": "X85BAK35Y4",
+        "applePlatform": false,
+        "processes": [
+          {
+            "role": "main",
+            "relExec": "Contents/MacOS/cloud-drive-ui",
+            "signingId": "com.synology.CloudStationUI",
+            "onRefresh": "gracefulQuitAndReopen"
+          },
+          {
+            "role": "helper",
+            "relExec": "Contents/MacOS/cloud-drive-daemon",
+            "onRefresh": "observeOnly"
+          },
+          {
+            "role": "helper",
+            "relExec": "Contents/MacOS/cloud-drive-connect",
+            "onRefresh": "observeOnly"
+          },
+          {
+            "role": "extension",
+            "relExec": "Contents/Resources/FinderHelper.app/Contents/MacOS/FinderHelper",
+            "onRefresh": "neverTouch"
+          },
+          {
+            "role": "extension",
+            "relExec": "Contents/PlugIns/SynologyDriveFileProvider.appex/Contents/MacOS/SynologyDriveFileProvider",
+            "onRefresh": "neverTouch"
+          }
+        ]
+      },
+      "guards": ["synologyFourFactorFailClosed"],
+      "thresholdMB": 350,
+      "i18n": {
+        "zh-Hans": {
+          "name": "Synology Drive",
+          "subtitle": "仅在确认完全空闲、无文件同步时才轻刷界面",
+          "impactNote": "日志缺失或任何活跃信号均自动跳过 · 绝不碰扩展"
+        },
+        "zh-Hant": {
+          "name": "Synology Drive",
+          "subtitle": "僅在確認完全閒置、無檔案同步時才輕刷介面",
+          "impactNote": "日誌缺失或任何活躍訊號皆自動略過 · 絕不碰擴充"
+        },
+        "en": {
+          "name": "Synology Drive",
+          "subtitle": "4-factor Fail-Closed sync guard",
+          "impactNote": "Skips if busy or log unreadable · Never touches extensions"
+        }
+      }
+    },
+    {
+      "id": "ishot",
+      "adapterId": "graceful_quit_reopen",
+      "tier": "optional",
+      "defaultChecked": false,
+      "alwaysShow": false,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "cn.better365.ishot",
+        "teamId": "4K6FWZU8C4",
+        "applePlatform": false,
+        "processes": [
+          {
+            "role": "main",
+            "relExec": "Contents/MacOS/iShot",
+            "signingId": "cn.better365.ishot",
+            "onRefresh": "gracefulQuitAndReopen"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 180,
+      "i18n": {
+        "zh-Hans": {
+          "name": "iShot 截图工具",
+          "subtitle": "优雅退出并无窗重开，释放长期挂机的标注缓存",
+          "impactNote": "正在编辑截图标注时请勿勾选"
+        },
+        "zh-Hant": {
+          "name": "iShot 截圖工具",
+          "subtitle": "優雅退出並無窗重開，釋放長期掛機的標註快取",
+          "impactNote": "正在編輯截圖標註時請勿勾選"
+        },
+        "en": {
+          "name": "iShot",
+          "subtitle": "Graceful quit & reopen to clear annotation cache",
+          "impactNote": "Skip while editing screenshots"
+        }
+      }
+    },
+    {
+      "id": "bob",
+      "adapterId": "graceful_quit_reopen",
+      "tier": "optional",
+      "defaultChecked": false,
+      "alwaysShow": false,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.hezongyidev.Bob",
+        "teamId": "7V7KE8TM86",
+        "applePlatform": false,
+        "processes": [
+          {
+            "role": "main",
+            "relExec": "Contents/MacOS/Bob",
+            "signingId": "com.hezongyidev.Bob",
+            "onRefresh": "gracefulQuitAndReopen"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 180,
+      "i18n": {
+        "zh-Hans": {
+          "name": "Bob 翻译与 OCR",
+          "subtitle": "释放翻译弹窗与 OCR 识别残留内存",
+          "impactNote": "优雅退出后后台重开 · 正在取词翻译时勿选"
+        },
+        "zh-Hant": {
+          "name": "Bob 翻譯與 OCR",
+          "subtitle": "釋放翻譯彈窗與 OCR 辨識殘留記憶體",
+          "impactNote": "優雅退出後背景重開 · 正在取詞翻譯時勿選"
+        },
+        "en": {
+          "name": "Bob",
+          "subtitle": "Clears translation & OCR resident memory",
+          "impactNote": "Graceful quit & reopen · Skip during active OCR"
+        }
+      }
+    },
+    {
+      "id": "edison_mail",
+      "adapterId": "graceful_quit_reopen",
+      "tier": "optional",
+      "defaultChecked": false,
+      "alwaysShow": false,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.edisonmail.edisonmail",
+        "teamId": "8QY2MN5UJ9",
+        "applePlatform": false,
+        "processes": [
+          {
+            "role": "main",
+            "relExec": "Contents/MacOS/Email",
+            "signingId": "com.edisonmail.edisonmail",
+            "onRefresh": "gracefulQuitAndReopen"
+          }
+        ]
+      },
+      "guards": [],
+      "thresholdMB": 350,
+      "i18n": {
+        "zh-Hans": {
+          "name": "Edison Mail",
+          "subtitle": "释放多天未关的邮件网页容器内存",
+          "impactNote": "有未保存草稿或退出超时立即跳过 · 绝不强杀"
+        },
+        "zh-Hant": {
+          "name": "Edison Mail",
+          "subtitle": "釋放多天未關的郵件網頁容器記憶體",
+          "impactNote": "有未儲存草稿或退出逾時立即略過 · 絕不強殺"
+        },
+        "en": {
+          "name": "Edison Mail",
+          "subtitle": "Refreshes long-running mail web container memory",
+          "impactNote": "Skips immediately if draft prompt blocks quit"
+        }
+      }
+    },
+    {
+      "id": "finder",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "repair",
+      "defaultChecked": false,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.finder",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "coreService",
+            "exactSystemPath": "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder",
+            "signingId": "com.apple.finder",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": ["requireExplicitConfirmation"],
+      "thresholdMB": 150,
+      "i18n": {
+        "zh-Hans": {
+          "name": "访达窗口卡死",
+          "subtitle": "重置桌面与访达文件管理器，解决文件夹打不开或预览卡住",
+          "impactNote": "会关闭已打开的访达窗口 · 请确认无文件复制任务"
+        },
+        "zh-Hant": {
+          "name": "Finder 視窗卡死",
+          "subtitle": "重設桌面與 Finder 檔案管理器，解決資料夾打不開或預覽卡住",
+          "impactNote": "會關閉已開啟的 Finder 視窗 · 請確認無檔案複製任務"
+        },
+        "en": {
+          "name": "Finder Frozen",
+          "subtitle": "Restarts Finder to fix unresponsive folders or previews",
+          "impactNote": "Closes open Finder windows · Ensure no file copy is active"
+        }
+      }
+    },
+    {
+      "id": "control_center",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "repair",
+      "defaultChecked": false,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.controlcenter",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "coreService",
+            "exactSystemPath": "/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter",
+            "signingId": "com.apple.controlcenter",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": ["requireExplicitConfirmation"],
+      "thresholdMB": 80,
+      "i18n": {
+        "zh-Hans": {
+          "name": "控制中心无响应",
+          "subtitle": "重启右上角 Wi-Fi、蓝牙与亮度控制面板，快速恢复点击响应",
+          "impactNote": "菜单栏图标会短暂重绘"
+        },
+        "zh-Hant": {
+          "name": "控制中心無回應",
+          "subtitle": "重啟右上角 Wi-Fi、藍牙與亮度控制面板，快速恢復點擊回應",
+          "impactNote": "選單列圖示會短暫重繪"
+        },
+        "en": {
+          "name": "Control Center Stuck",
+          "subtitle": "Restarts top-right Wi-Fi, Bluetooth and brightness panel",
+          "impactNote": "Menu bar icons will briefly redraw"
+        }
+      }
+    },
+    {
+      "id": "system_ui_server",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "repair",
+      "defaultChecked": false,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.systemuiserver",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "coreService",
+            "exactSystemPath": "/System/Library/CoreServices/SystemUIServer.app/Contents/MacOS/SystemUIServer",
+            "signingId": "com.apple.systemuiserver",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": ["requireExplicitConfirmation"],
+      "thresholdMB": 80,
+      "i18n": {
+        "zh-Hans": {
+          "name": "菜单栏图标卡住",
+          "subtitle": "重建系统顶部菜单栏辅助扩展，解决系统图标消失或无法点击",
+          "impactNote": "系统图标将自动重新加载"
+        },
+        "zh-Hant": {
+          "name": "選單列圖示卡住",
+          "subtitle": "重建系統頂部選單列輔助擴充，解決系統圖示消失或無法點擊",
+          "impactNote": "系統圖示將自動重新載入"
+        },
+        "en": {
+          "name": "Menu Bar Extras Stuck",
+          "subtitle": "Rebuilds top menu bar extras when icons stop responding",
+          "impactNote": "System menu extras automatically relaunch"
+        }
+      }
+    },
+    {
+      "id": "pboard",
+      "adapterId": "stateless_sigterm_respawn",
+      "tier": "repair",
+      "defaultChecked": false,
+      "alwaysShow": true,
+      "os": { "min": "14.0" },
+      "identity": {
+        "bundleId": "com.apple.pboard",
+        "applePlatform": true,
+        "processes": [
+          {
+            "role": "service",
+            "exactSystemPath": "/usr/libexec/pboard",
+            "signingId": "com.apple.pboard",
+            "onRefresh": "sigterm"
+          }
+        ]
+      },
+      "guards": ["requireExplicitConfirmation"],
+      "thresholdMB": 40,
+      "i18n": {
+        "zh-Hans": {
+          "name": "复制粘贴失灵",
+          "subtitle": "复位系统剪贴板服务，解决跨软件复制无效或粘贴一直卡住",
+          "impactNote": "会清空当前剪贴板暂存内容"
+        },
+        "zh-Hant": {
+          "name": "複製貼上失靈",
+          "subtitle": "重設系統剪貼簿服務，解決跨軟體複製無效或貼上一直卡住",
+          "impactNote": "會清空目前剪貼簿暫存內容"
+        },
+        "en": {
+          "name": "Clipboard Stuck",
+          "subtitle": "Resets system pasteboard service when copy & paste stalls",
+          "impactNote": "Clears current clipboard contents"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+name: Rule Request / 规则适配申请
+description: Request or submit real macOS signing metadata to support a new background helper rule (MIT).
+title: "[Rule]: "
+labels: ["rules"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ReSilky never guesses `TeamIdentifier` values and never adds browsers, IM apps, AI clients, IDEs, terminals, media players, or File Provider cloud drives. Please paste real `codesign` output from your Mac.
+
+  - type: input
+    id: app_name
+    attributes:
+      label: App Name / 软件名称
+      placeholder: "e.g. Rime Squirrel"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: suggested_tier
+    attributes:
+      label: Suggested Tier / 建议分级
+      options:
+        - "safe (stateless background daemon / input method, zero visible window disruption)"
+        - "optional (utility helper, default unchecked, graceful quit & reopen)"
+        - "repair (quick rescue only, single-click with strong confirmation)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: codesign_output
+    attributes:
+      label: Real codesign & Info.plist Output / 实机验签输出
+      description: |
+        Run:
+        defaults read "/Applications/YourApp.app/Contents/Info.plist" CFBundleIdentifier
+        codesign -dv --verbose=4 "/Applications/YourApp.app" 2>&1 | grep -E "Identifier=|TeamIdentifier=|Authority="
+      render: bash
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Why is this safe to refresh? / 为何适合轻刷新及注意事项
+      placeholder: "Describe any unsaved-state scenarios, active windows, or guardrails needed."

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ReSilky · 安装前必看 / Install Guide</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --sub: #F1F5F9;
+    --bd: rgba(15, 23, 42, 0.09);
+    --tx1: #111827;
+    --tx2: #4B5563;
+    --tx3: #6B7280;
+    --green: #16A34A;
+    --green-bg: rgba(22, 163, 74, 0.10);
+    --green-bd: rgba(22, 163, 74, 0.28);
+    --amber: #D97706;
+    --amber-bg: rgba(245, 158, 11, 0.11);
+    --amber-bd: rgba(245, 158, 11, 0.30);
+    --blue: #0284C7;
+    --blue-bg: rgba(14, 165, 233, 0.11);
+    --red: #DC2626;
+    --red-bg: rgba(220, 38, 38, 0.10);
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    --mock-win: #1F242D;
+    --mock-card: #2A303B;
+    --mock-btn: #3B4250;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171C;
+      --card: #1D2129;
+      --sub: #252A34;
+      --bd: rgba(255, 255, 255, 0.09);
+      --tx1: #F3F4F6;
+      --tx2: #B8C0CC;
+      --tx3: #8D96A5;
+      --green: #4ADE80;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --green-bd: rgba(74, 222, 128, 0.28);
+      --amber: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-bd: rgba(251, 191, 36, 0.30);
+      --blue: #38BDF8;
+      --blue-bg: rgba(56, 189, 248, 0.14);
+      --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 18px 48px;
+    background: var(--bg);
+    color: var(--tx1);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  html[data-lang="zh"] .l-en { display: none !important; }
+  html[data-lang="en"] .l-zh { display: none !important; }
+  .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 18px 22px; border-radius: 16px; background: var(--card); border: 1px solid var(--bd); box-shadow: var(--shadow);
+  }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(155deg, #252E3A, #151B24);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { margin: 2px 0 0; font-size: 13px; color: var(--tx2); }
+  .lang-switch {
+    display: inline-flex; padding: 3px; border-radius: 10px; background: var(--sub); border: 1px solid var(--bd); gap: 3px; flex-shrink: 0;
+  }
+  .lang-btn {
+    border: none; background: transparent; color: var(--tx2); font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; border-radius: 7px; cursor: pointer;
+  }
+  html[data-lang="zh"] .lang-btn[data-set="zh"],
+  html[data-lang="en"] .lang-btn[data-set="en"] {
+    background: var(--card); color: var(--tx1); box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  }
+  .notice {
+    padding: 15px 18px; border-radius: 14px; background: var(--green-bg); border: 1px solid var(--green-bd);
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .notice-icon { color: var(--green); flex-shrink: 0; margin-top: 2px; }
+  .notice-title { font-weight: 700; color: var(--tx1); margin-bottom: 2px; }
+  .notice-desc { font-size: 13px; color: var(--tx2); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .step-card {
+    border-radius: 16px; background: var(--card); border: 1px solid var(--bd); box-shadow: var(--shadow);
+    padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .step-head { display: flex; align-items: center; gap: 10px; }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 999px; background: var(--green-bg); color: var(--green);
+    border: 1px solid var(--green-bd); font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-title { font-size: 15px; font-weight: 700; margin: 0; }
+  .step-desc { margin: 0; font-size: 13px; color: var(--tx2); }
+  .step-desc strong { color: var(--tx1); }
+  .danger-txt { color: var(--red); font-weight: 700; }
+  .ok-txt { color: var(--green); font-weight: 700; }
+  .illus {
+    border-radius: 12px; background: var(--sub); border: 1px solid var(--bd);
+    padding: 12px; display: flex; align-items: center; justify-content: center;
+  }
+  .warn-box {
+    padding: 14px 18px; border-radius: 14px; background: var(--amber-bg); border: 1px solid var(--amber-bd);
+    font-size: 13px; color: var(--tx2);
+  }
+  .warn-box strong { color: var(--tx1); }
+  .tips-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 720px) { .tips-grid { grid-template-columns: 1fr; } }
+  .tip-card {
+    padding: 15px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--bd);
+  }
+  .tip-k { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; color: var(--tx1); }
+  .tip-v { font-size: 12.5px; color: var(--tx2); margin: 0; }
+  .foot { text-align: center; font-size: 12px; color: var(--tx3); padding-top: 6px; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 18 18" fill="none">
+            <defs>
+              <linearGradient id="gWave" x1="10%" y1="75%" x2="95%" y2="25%">
+                <stop offset="0%" stop-color="#22C55E"/>
+                <stop offset="55%" stop-color="#2DD4BF"/>
+                <stop offset="100%" stop-color="#38BDF8"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#gWave)" d="M1.5 8.9 C6.8 9.4 11.4 1.4 16.5 5.9 C16.7 6.2 16.2 6.5 15.6 6.3 C11.8 4.3 6.4 10.6 1.5 8.9 Z M2.3 12.2 C7.2 12.6 11.0 5.9 15.3 10.0 C15.5 10.2 15.0 10.5 14.5 10.3 C11.1 8.4 6.7 13.7 2.3 12.2 Z M4.3 14.7 C7.8 14.8 10.4 10.3 13.1 12.9 C13.2 13.1 12.8 13.3 12.4 13.1 C10.1 12.2 7.3 15.6 4.3 14.7 Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>
+            <span class="l-zh">ReSilky 安装前必看 · 首次打开指引</span>
+            <span class="l-en">ReSilky · First-Launch Guide</span>
+          </h1>
+          <p class="subtitle">
+            <span class="l-zh">首次打开看到「Apple 无法验证」提示？按下面 4 步放行后，日常即可直接打开</span>
+            <span class="l-en">Seeing "Apple could not verify ReSilky.app"? Follow these 4 approval steps</span>
+          </p>
+        </div>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn" type="button" data-set="zh">简体中文</button>
+        <button class="lang-btn" type="button" data-set="en">English</button>
+      </div>
+    </header>
+
+    <section class="notice">
+      <svg class="notice-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M9 12l2 2 4-4"/>
+      </svg>
+      <div>
+        <div class="notice-title">
+          <span class="l-zh">为什么会提示“无法验证”？这正常吗？</span>
+          <span class="l-en">Why does macOS show "Apple could not verify"? Is it safe?</span>
+        </div>
+        <p class="notice-desc">
+          <span class="l-zh">完全正常。ReSilky 目前处于免费开源阶段，尚未购置 Apple 年度公证证书，因此 macOS 会对所有未公证的独立开发者软件显示标准提示。ReSilky <strong>日常操作全部在本地离线完成（仅手动点击检查更新时连接 GitHub），免 root / 免 sudo 提权</strong>，可放心放行。</span>
+          <span class="l-en">Yes, this is expected. As an open-source project without a paid Apple notarization certificate yet, macOS shows this standard prompt. ReSilky runs <strong>offline locally for all daily actions (contacting GitHub only when you click Check Updates) and never asks for admin/sudo access</strong>.</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="step-card">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <h2 class="step-title">
+            <span class="l-zh">拖入「应用程序」文件夹</span>
+            <span class="l-en">Drag into Applications</span>
+          </h2>
+        </div>
+        <p class="step-desc">
+          <span class="l-zh">在安装包窗口中，把 <strong>ReSilky.app</strong> 拖进右侧的 <strong>Applications（应用程序）</strong> 文件夹，不要直接从挂载磁盘里长期运行。</span>
+          <span class="l-en">Drag <strong>ReSilky.app</strong> into the <strong>Applications</strong> folder shortcut in the DMG window before opening it.</span>
+        </p>
+        <div class="illus">
+          <svg width="310" height="86" viewBox="0 0 310 86" fill="none" aria-hidden="true">
+            <rect x="20" y="14" width="54" height="54" rx="13" fill="#1F2733" stroke="rgba(255,255,255,0.2)"/>
+            <path fill="#2DD4BF" d="M31 41 C41 42 49 27 59 35 C56 32 45 45 31 41 Z M33 48 C42 49 48 36 57 44 C54 41 44 51 33 48 Z"/>
+            <text x="47" y="80" text-anchor="middle" fill="#8D96A5" font-size="10.5" font-weight="600">ReSilky.app</text>
+            <path d="M98 41H200" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5"/>
+            <path d="M193 34L204 41L193 48" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="224" y="14" width="56" height="54" rx="13" fill="#2563EB" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.5"/>
+            <path d="M252 27L242 53M252 27L262 53M245 45H259" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round"/>
+            <text x="252" y="80" text-anchor="middle" fill="#8D96A5" font-size="10.5" font-weight="600">Applications</text>
+          </svg>
+        </div>
+      </article>
+
+      <article class="step-card">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <h2 class="step-title">
+            <span class="l-zh">双击打开，弹窗点「完成」</span>
+            <span class="l-en">Open once &amp; click "Done"</span>
+          </h2>
+        </div>
+        <p class="step-desc">
+          <span class="l-zh">去启动台或「应用程序」中双击打开 <strong>ReSilky</strong>。看到系统提示弹窗时，点击左侧 <span class="ok-txt">「完成」</span>（<span class="danger-txt">切勿点击「移到废纸篓」</span>）。</span>
+          <span class="l-en">Open <strong>ReSilky</strong> from Applications. When the Gate dialog appears, click <span class="ok-txt">"Done"</span> (<span class="danger-txt">do NOT click "Move to Trash"</span>).</span>
+        </p>
+        <div class="illus">
+          <svg width="310" height="96" viewBox="0 0 310 96" fill="none" aria-hidden="true">
+            <rect x="35" y="6" width="240" height="84" rx="14" fill="#232830" stroke="rgba(255,255,255,0.16)"/>
+            <text x="155" y="29" text-anchor="middle" fill="#F3F4F6" font-size="12" font-weight="700"><tspan class="l-zh">未打开 “ReSilky.app”</tspan><tspan class="l-en">“ReSilky.app” Not Opened</tspan></text>
+            <text x="155" y="45" text-anchor="middle" fill="#9CA3AF" font-size="10"><tspan class="l-zh">Apple 无法验证是否包含恶意软件</tspan><tspan class="l-en">Apple could not verify it is free of malware</tspan></text>
+            <rect x="55" y="57" width="90" height="22" rx="11" fill="#16A34A" fill-opacity="0.28" stroke="#4ADE80" stroke-width="1.6"/>
+            <text x="100" y="72" text-anchor="middle" fill="#86EFAC" font-size="11" font-weight="700"><tspan class="l-zh">✓ 完成 (点这里)</tspan><tspan class="l-en">✓ Done (Click)</tspan></text>
+            <rect x="160" y="57" width="95" height="22" rx="11" fill="#374151" stroke="#F87171" stroke-dasharray="3 2"/>
+            <text x="207" y="72" text-anchor="middle" fill="#FCA5A5" font-size="10.5"><tspan class="l-zh">移到废纸篓 ✕</tspan><tspan class="l-en">Move to Trash ✕</tspan></text>
+          </svg>
+        </div>
+      </article>
+
+      <article class="step-card">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <h2 class="step-title">
+            <span class="l-zh">打开系统设置 → 隐私与安全性</span>
+            <span class="l-en">System Settings → Privacy &amp; Security</span>
+          </h2>
+        </div>
+        <p class="step-desc">
+          <span class="l-zh">打开左上角 <strong> → 系统设置</strong>，在左侧栏选择 <strong>「隐私与安全性」</strong>，并在右侧页面<strong>向下滚动到底部的「安全性」</strong>区域。</span>
+          <span class="l-en">Open <strong> → System Settings</strong>, choose <strong>Privacy &amp; Security</strong> on the left, then scroll down to the <strong>Security</strong> section.</span>
+        </p>
+        <div class="illus">
+          <svg width="310" height="86" viewBox="0 0 310 86" fill="none" aria-hidden="true">
+            <rect x="25" y="8" width="260" height="70" rx="10" fill="#20242C" stroke="rgba(255,255,255,0.14)"/>
+            <rect x="33" y="20" width="84" height="20" rx="6" fill="#2563EB"/>
+            <text x="75" y="34" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="600"><tspan class="l-zh">隐私与安全性</tspan><tspan class="l-en">Privacy &amp; Security</tspan></text>
+            <line x1="125" y1="12" x2="125" y2="74" stroke="rgba(255,255,255,0.1)"/>
+            <text x="138" y="29" fill="#9CA3AF" font-size="10" font-weight="600">Security / 安全性</text>
+            <rect x="136" y="38" width="138" height="28" rx="7" fill="#2A303B" stroke="rgba(255,255,255,0.1)"/>
+            <text x="205" y="56" text-anchor="middle" fill="#D1D5DB" font-size="10"><tspan class="l-zh">向下滚动看到放行提示 ↓</tspan><tspan class="l-en">Scroll down to Security ↓</tspan></text>
+          </svg>
+        </div>
+      </article>
+
+      <article class="step-card">
+        <div class="step-head">
+          <span class="step-num">4</span>
+          <h2 class="step-title">
+            <span class="l-zh">点击「仍要打开」并输密码确认</span>
+            <span class="l-en">Click "Open Anyway" &amp; Confirm</span>
+          </h2>
+        </div>
+        <p class="step-desc">
+          <span class="l-zh">在「安全性」下方会看到 <strong>已阻止 “ReSilky.app”</strong>，点击右侧的 <span class="ok-txt">「仍要打开」</span>，输入开机密码或用触控 ID 验证，之后日常即可直接打开（更新替换新版应用后若再次提示，按同法放行即可）。</span>
+          <span class="l-en">Under Security you will see <strong>"ReSilky.app" was blocked</strong>. Click <span class="ok-txt">"Open Anyway"</span>, authenticate with password or Touch ID, and you can open it directly afterward (re-approve after major updates if prompted).</span>
+        </p>
+        <div class="illus">
+          <svg width="310" height="86" viewBox="0 0 310 86" fill="none" aria-hidden="true">
+            <rect x="20" y="14" width="270" height="58" rx="11" fill="#232830" stroke="rgba(255,255,255,0.15)"/>
+            <text x="34" y="37" fill="#E5E7EB" font-size="11" font-weight="600"><tspan class="l-zh">已阻止使用 “ReSilky.app”</tspan><tspan class="l-en">“ReSilky.app” Was Blocked</tspan></text>
+            <text x="34" y="54" fill="#9CA3AF" font-size="9.5"><tspan class="l-zh">因为无法验证开发者身份</tspan><tspan class="l-en">Developer cannot be verified</tspan></text>
+            <rect x="198" y="29" width="78" height="26" rx="7" fill="#16A34A"/>
+            <text x="237" y="46" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700"><tspan class="l-zh">仍要打开</tspan><tspan class="l-en">Open Anyway</tspan></text>
+          </svg>
+        </div>
+      </article>
+    </section>
+
+    <section class="warn-box">
+      <span class="l-zh"><strong>小贴士：为什么右键「打开」不能直接放行？</strong>从 macOS Sequoia (15+) 起，苹果调整了安全规则，右键点打开不再绕过拦截；必须先双击触发一次弹窗点「完成」，系统设置里的「仍要打开」按钮才会出现。</span>
+      <span class="l-en"><strong>Tip: Why doesn't Right-Click → Open work?</strong> Starting with macOS Sequoia (15+), Apple requires attempting to open the app once first (clicking "Done") before the "Open Anyway" button appears in System Settings.</span>
+    </section>
+
+    <section class="tips-grid">
+      <div class="tip-card">
+        <div class="tip-k">
+          <span class="l-zh">1 · 首页一键轻刷</span>
+          <span class="l-en">1 · One-Click Safe Refresh</span>
+        </div>
+        <p class="tip-v">
+          <span class="l-zh">默认安全刷新访达缩略图、拼写检查、程序坞与输入法，不打扰浏览器、微信、WPS、网盘等主力软件。</span>
+          <span class="l-en">Refreshes QuickLook, Spellcheck, Dock and Input Methods safely while keeping browsers, chat and office apps untouched.</span>
+        </p>
+      </div>
+      <div class="tip-card">
+        <div class="tip-k">
+          <span class="l-zh">2 · 查看全部运行应用</span>
+          <span class="l-en">2 · All Running Apps</span>
+        </div>
+        <p class="tip-v">
+          <span class="l-zh">在「清理项」第二档可查看运行中第三方应用（点「展开门槛外」可显示低于门槛项），支持单点正常退出、重启一次，或开启防手滑「必确认」小锁。</span>
+          <span class="l-en">Inspect running third-party apps in Tier 2 (click "Show All" for smaller apps) to trigger normal quit, one-time restart, or an always-confirm lock.</span>
+        </p>
+      </div>
+      <div class="tip-card">
+        <div class="tip-k">
+          <span class="l-zh">3 · 卡顿急救专区</span>
+          <span class="l-en">3 · Quick Rescue</span>
+        </div>
+        <p class="tip-v">
+          <span class="l-zh">遇到访达假死、控制中心无响应、菜单栏图标卡住或剪贴板失灵时，可在「卡顿急救」中按需单点复位。</span>
+          <span class="l-en">Reset frozen Finder, Control Center, menu bar extras or clipboard one item at a time with explicit confirmation.</span>
+        </p>
+      </div>
+    </section>
+
+    <footer class="foot">
+      ReSilky · GPL-3.0-only Core / MIT Rules · Copyright © 2026 imFei (@isfhy)
+    </footer>
+  </main>
+
+<script>
+(function () {
+  var btns = document.querySelectorAll(".lang-btn");
+  function setLang(l) {
+    document.documentElement.setAttribute("data-lang", l === "en" ? "en" : "zh");
+    document.documentElement.lang = l === "en" ? "en" : "zh-CN";
+  }
+  btns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      setLang(b.getAttribute("data-set"));
+    });
+  });
+  var navLang = (navigator.language || "").toLowerCase();
+  if (navLang.indexOf("zh") !== 0) setLang("en");
+})();
+</script>
+</body>
+</html>

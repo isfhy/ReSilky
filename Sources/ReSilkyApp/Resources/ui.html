@@ -1,0 +1,3601 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none';" />
+<title>ReSilky</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "PingFang TC", "Hiragino Sans GB", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+    --emerald: #10B981;
+    --cyan: #0D9488;
+    --teal: #14B8A6;
+    --amber: #D97706;
+    --rose: #E11D48;
+  }
+
+  html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
+    transition: none !important;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --sidebar-glass: #232730;
+    --canvas-glass: #272C35;
+    --popover-glass: rgba(43, 49, 60, 0.96);
+    --card-bg: #313743;
+    --card-sub: #272C36;
+    --card-hover: #3C4452;
+    --card-bd: rgba(255, 255, 255, 0.105);
+    --card-bd-strong: rgba(255, 255, 255, 0.165);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --divider: rgba(255, 255, 255, 0.09);
+    --text-1: #F4F6FA;
+    --text-2: #B8C2D1;
+    --text-3: #8D99AD;
+    --nav-active: rgba(255, 255, 255, 0.115);
+    --track-bg: rgba(255, 255, 255, 0.11);
+    --accent: #10B981;
+    --accent-text: #34D399;
+    --accent-link: #5EEAD4;
+    --accent-soft-bg: rgba(16, 185, 129, 0.16);
+    --accent-soft-bd: rgba(52, 211, 153, 0.32);
+    --wave-c1: #10B981;
+    --wave-c2: #2DD4BF;
+    --sys-icon-bg: rgba(255, 255, 255, 0.075);
+    --sys-icon-bd: rgba(255, 255, 255, 0.105);
+    --sys-icon-fg: #DCE3EE;
+    --seg-sys: #64748B;
+    --seg-app: #A8B5C8;
+    --seg-active-bg: rgba(255, 255, 255, 0.13);
+    --poster-chip-bg: rgba(255, 255, 255, 0.08);
+    --poster-chip-bd: rgba(255, 255, 255, 0.15);
+    --pill-emerald-bg: rgba(16, 185, 129, 0.16);
+    --pill-emerald-fg: #34D399;
+    --pill-emerald-bd: rgba(52, 211, 153, 0.32);
+    --pill-cyan-bg: rgba(20, 184, 166, 0.16);
+    --pill-cyan-fg: #5EEAD4;
+    --pill-cyan-bd: rgba(45, 212, 191, 0.32);
+    --pill-amber-bg: rgba(245, 158, 11, 0.17);
+    --pill-amber-fg: #FBBF24;
+    --pill-amber-bd: rgba(251, 191, 36, 0.34);
+    --pill-rose-bg: rgba(244, 63, 94, 0.17);
+    --pill-rose-fg: #FDA4AF;
+    --pill-rose-bd: rgba(251, 113, 133, 0.34);
+    --pill-neutral-bg: rgba(255, 255, 255, 0.09);
+    --pill-neutral-fg: #DCE3EE;
+    --btn-soft-bg: rgba(255, 255, 255, 0.085);
+    --btn-soft-hover: rgba(255, 255, 255, 0.15);
+    --modal-bg: #2D3340;
+    --switch-off: rgba(184, 194, 209, 0.28);
+    --hero-stage-bg: radial-gradient(460px 220px at 30% 16%, rgba(16, 185, 129, 0.13), transparent 72%),
+                     radial-gradient(360px 200px at 80% 28%, rgba(20, 184, 166, 0.09), transparent 72%),
+                     #333A46;
+    --drop-glow: rgba(16, 185, 129, 0.16);
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+    --sidebar-glass: #F3F5F8;
+    --canvas-glass: #FBFCFE;
+    --popover-glass: rgba(251, 252, 254, 0.97);
+    --card-bg: #FFFFFF;
+    --card-sub: #F6F8FA;
+    --card-hover: #F1F5F9;
+    --card-bd: rgba(15, 23, 42, 0.075);
+    --card-bd-strong: rgba(15, 23, 42, 0.13);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --divider: rgba(15, 23, 42, 0.07);
+    --text-1: #0F172A;
+    --text-2: #475569;
+    --text-3: #64748B;
+    --nav-active: #FFFFFF;
+    --track-bg: rgba(15, 23, 42, 0.08);
+    --accent: #059669;
+    --accent-text: #047857;
+    --accent-link: #0F766E;
+    --accent-soft-bg: rgba(5, 150, 105, 0.09);
+    --accent-soft-bd: rgba(5, 150, 105, 0.22);
+    --wave-c1: #059669;
+    --wave-c2: #0D9488;
+    --sys-icon-bg: #F1F5F9;
+    --sys-icon-bd: rgba(15, 23, 42, 0.075);
+    --sys-icon-fg: #334155;
+    --seg-sys: #CBD5E1;
+    --seg-app: #64748B;
+    --seg-active-bg: #FFFFFF;
+    --poster-chip-bg: #F8FAFC;
+    --poster-chip-bd: rgba(15, 23, 42, 0.12);
+    --pill-emerald-bg: rgba(5, 150, 105, 0.09);
+    --pill-emerald-fg: #047857;
+    --pill-emerald-bd: rgba(5, 150, 105, 0.22);
+    --pill-cyan-bg: rgba(13, 148, 136, 0.09);
+    --pill-cyan-fg: #0F766E;
+    --pill-cyan-bd: rgba(13, 148, 136, 0.22);
+    --pill-amber-bg: rgba(217, 119, 6, 0.10);
+    --pill-amber-fg: #B45309;
+    --pill-amber-bd: rgba(217, 119, 6, 0.24);
+    --pill-rose-bg: rgba(225, 29, 72, 0.10);
+    --pill-rose-fg: #BE123C;
+    --pill-rose-bd: rgba(225, 29, 72, 0.24);
+    --pill-neutral-bg: rgba(15, 23, 42, 0.06);
+    --pill-neutral-fg: #334155;
+    --btn-soft-bg: rgba(15, 23, 42, 0.05);
+    --btn-soft-hover: rgba(15, 23, 42, 0.095);
+    --modal-bg: #F8FAFC;
+    --switch-off: rgba(15, 23, 42, 0.18);
+    --hero-stage-bg: radial-gradient(440px 210px at 32% 16%, rgba(5, 150, 105, 0.06), transparent 72%),
+                     radial-gradient(340px 190px at 78% 28%, rgba(13, 148, 136, 0.05), transparent 72%),
+                     #FFFFFF;
+    --drop-glow: rgba(5, 150, 105, 0.09);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--text-1);
+    background: var(--sidebar-glass);
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+  button {
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    outline: none;
+    transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, box-shadow 180ms ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.965); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mono { font-variant-numeric: tabular-nums; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  .app-shell {
+    width: 100vw; height: 100vh;
+    display: flex; overflow: hidden;
+    background: var(--sidebar-glass);
+  }
+
+  /* Frosted Left Sidebar (220px) */
+  .app-sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--sidebar-glass);
+    border-right: 1px solid var(--card-bd);
+    display: flex; flex-direction: column;
+    padding: 16px 12px 16px;
+  }
+  .traffic-spacer { height: 28px; flex-shrink: 0; }
+  .brand-row {
+    height: 50px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 6px 14px;
+    flex-shrink: 0;
+  }
+  .brand-logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(155deg, #252E3A, #151B24);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text-1); }
+  .brand-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .nav-list { display: flex; flex-direction: column; gap: 4px; }
+  .nav-btn {
+    width: 100%; display: flex; align-items: center; justify-content: flex-start;
+    padding: 9px 11px; border-radius: 9px;
+    font-size: 13px; font-weight: 500; color: var(--text-2);
+    text-align: left; gap: 10px;
+  }
+  .nav-btn:hover { background: rgba(148, 163, 184, 0.10); color: var(--text-1); }
+  .nav-btn.active {
+    background: var(--nav-active);
+    color: var(--text-1); font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.10), inset 0 0 0 1px var(--card-bd);
+  }
+  .nav-btn svg { width: 16px; height: 16px; color: var(--text-3); flex-shrink: 0; }
+  .nav-btn.active svg { color: var(--accent-text); }
+
+  .sidebar-spacer { flex: 1; }
+
+  .machine-card {
+    padding: 11px 12px; border-radius: 12px;
+    background: var(--card-bg); border: 1px solid var(--card-bd);
+    box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .machine-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+  .machine-name { font-size: 12.5px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .eye-btn {
+    width: 22px; height: 22px; border-radius: 6px; color: var(--text-3);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .eye-btn:hover { background: var(--btn-soft-bg); color: var(--text-1); }
+  .machine-spec { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+  .machine-uptime-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-3); }
+  .uptime-badge {
+    padding: 1px 7px; border-radius: 999px;
+    background: var(--accent-soft-bg); color: var(--accent-text);
+    border: 1px solid var(--accent-soft-bd); font-size: 10.5px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .machine-foot {
+    margin-top: 1px;
+    padding-top: 7px; border-top: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--text-3);
+  }
+  .guard-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--text-2); font-weight: 600; padding: 2px 5px; margin-left: -5px; border-radius: 5px;
+  }
+  .guard-link:hover { background: var(--accent-soft-bg); color: var(--accent-text); }
+
+  /* Right Main Canvas */
+  .app-canvas {
+    flex: 1; min-width: 0;
+    background: var(--canvas-glass);
+    display: flex; flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .unavailable-bar {
+    display: none;
+    margin: 14px 22px 0; padding: 9px 14px; border-radius: 10px;
+    background: var(--pill-rose-bg); border: 1px solid var(--pill-rose-bd);
+    color: var(--pill-rose-fg); font-size: 12px; font-weight: 600;
+    align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .unavailable-bar.show { display: flex; }
+
+  /* Floating Top Result Card */
+  .float-result-banner {
+    position: absolute; top: 18px; left: 50%; transform: translate(-50%, -18px);
+    z-index: 35; width: min(600px, calc(100% - 40px));
+    padding: 11px 14px; border-radius: 13px;
+    background: var(--popover-glass);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid var(--pill-emerald-bd);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .float-result-banner.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  .float-result-banner.warn { border-color: var(--pill-amber-bd); }
+  .fr-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .fr-icon {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    background: var(--pill-emerald-bg); color: var(--pill-emerald-fg);
+    display: flex; align-items: center; justify-content: center; font-weight: 800;
+  }
+  .float-result-banner.warn .fr-icon { background: var(--pill-amber-bg); color: var(--pill-amber-fg); }
+  .fr-title { font-size: 13px; font-weight: 700; color: var(--text-1); }
+  .fr-sub { font-size: 11.5px; color: var(--text-2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fr-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .tab-pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .tab-pane.active { display: flex; }
+
+  .page-header {
+    flex-shrink: 0;
+    padding: 18px 24px 13px;
+    border-bottom: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .page-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .page-desc { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+
+  .page-scroll, .home-scroll {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 18px 24px 26px;
+    display: flex; flex-direction: column; gap: 15px;
+  }
+  .home-scroll { padding: 16px 22px 16px; }
+  .page-scroll > *, .home-scroll > * { flex-shrink: 0; }
+
+  /* Buttons */
+  .btn-silk {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 18px; border-radius: 10px;
+    background: linear-gradient(135deg, #059669 0%, #0D9488 100%);
+    color: #FFFFFF; font-size: 13px; font-weight: 700;
+    box-shadow: 0 6px 18px rgba(5, 150, 105, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    position: relative; overflow: hidden; white-space: nowrap;
+  }
+  html[data-theme="light"] .btn-silk {
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  }
+  .btn-silk:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-silk.sm { height: 32px; padding: 0 14px; font-size: 12.5px; border-radius: 9px; }
+  .btn-silk::after {
+    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.20), transparent);
+    transform: skewX(-20deg);
+    animation: silkSweep 4.2s infinite ease-in-out;
+  }
+  @keyframes silkSweep {
+    0%, 60% { left: -60%; }
+    100% { left: 140%; }
+  }
+
+  .btn-soft {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 9px;
+    background: var(--btn-soft-bg); border: 1px solid var(--card-bd);
+    color: var(--text-1); font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .btn-soft:hover:not(:disabled) { background: var(--btn-soft-hover); border-color: var(--card-bd-strong); }
+  .btn-soft.emerald-tint {
+    background: var(--pill-emerald-bg);
+    border-color: var(--pill-emerald-bd);
+    color: var(--pill-emerald-fg);
+  }
+  .btn-soft.emerald-tint:hover:not(:disabled) { filter: brightness(1.06); }
+
+  .btn-xs {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 26px; padding: 0 10px; border-radius: 7px;
+    background: var(--btn-soft-bg); border: 1px solid var(--card-bd);
+    color: var(--text-2); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .btn-xs:hover:not(:disabled) { background: var(--btn-soft-hover); color: var(--text-1); }
+  .btn-xs.action-subtle { color: var(--text-1); }
+  .btn-xs.action-subtle:hover:not(:disabled) {
+    background: var(--accent-soft-bg); border-color: var(--accent-soft-bd); color: var(--accent-text);
+  }
+  .btn-xs.emerald { background: var(--pill-emerald-bg); border-color: var(--pill-emerald-bd); color: var(--pill-emerald-fg); }
+  .btn-xs.cyan { background: var(--pill-cyan-bg); border-color: var(--pill-cyan-bd); color: var(--pill-cyan-fg); }
+  .btn-ghost-x {
+    width: 24px; height: 24px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-3); opacity: 0.72; flex-shrink: 0;
+  }
+  .btn-ghost-x:hover { opacity: 1; background: var(--btn-soft-bg); color: var(--text-1); }
+
+  /* Monochrome SF-Style Icon Boxes */
+  .icon-box {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-box.sm { width: 24px; height: 24px; border-radius: 7px; }
+  .icon-box.neutral {
+    background: var(--sys-icon-bg);
+    border: 1px solid var(--sys-icon-bd);
+    color: var(--sys-icon-fg);
+  }
+  .sys-glyph-badge {
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--sys-icon-bg);
+    border: 1px solid var(--sys-icon-bd);
+    color: var(--sys-icon-fg);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .sys-glyph-badge.sm { width: 26px; height: 26px; border-radius: 7px; }
+  .sys-glyph-badge svg { width: 17px; height: 17px; display: block; }
+  .sys-glyph-badge.sm svg { width: 14px; height: 14px; }
+  .rescue-card:hover .sys-glyph-badge {
+    background: var(--accent-soft-bg);
+    border-color: var(--accent-soft-bd);
+    color: var(--accent-text);
+  }
+
+  /* Real App Icon / Fallback Monogram Badges */
+  .app-icon-img {
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+    object-fit: cover; display: block;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  }
+  .app-icon-img.sm { width: 26px; height: 26px; border-radius: 7px; }
+  .app-fallback-badge {
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    background: var(--sys-icon-bg); border: 1px solid var(--sys-icon-bd); color: var(--sys-icon-fg);
+  }
+  .app-fallback-badge.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 11px; }
+  .app-fallback-badge.tone-teal { background: var(--pill-cyan-bg); border-color: var(--pill-cyan-bd); color: var(--pill-cyan-fg); }
+  .app-fallback-badge.tone-green { background: var(--pill-emerald-bg); border-color: var(--pill-emerald-bd); color: var(--pill-emerald-fg); }
+  .app-fallback-badge.tone-amber { background: var(--pill-amber-bg); border-color: var(--pill-amber-bd); color: var(--pill-amber-fg); }
+  .app-fallback-badge.tone-rose { background: var(--pill-rose-bg); border-color: var(--pill-rose-bd); color: var(--pill-rose-fg); }
+
+  /* TAB 1: OVERVIEW (2x2 Bento Grid, 0px bottom aligned with sidebar) */
+  .home-bento-grid {
+    flex: 1 0 auto;
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+    grid-template-rows: minmax(234px, 0.86fr) minmax(320px, 1.14fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .hero-stage {
+    padding: 18px 20px; border-radius: 15px;
+    background: var(--hero-stage-bg);
+    border: 1px solid var(--card-bd-strong);
+    box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    position: relative; overflow: hidden; min-width: 0;
+  }
+  .silk-wave-box { height: 48px; width: 100%; display: flex; align-items: center; }
+  .silk-wave-svg { width: 100%; height: 46px; overflow: visible; }
+  .silk-path {
+    fill: none; stroke-linecap: round;
+    stroke-dasharray: 420;
+    animation: ribbonDrift 7s ease-in-out infinite alternate;
+  }
+  .silk-path.p2 { animation-duration: 9s; animation-direction: alternate-reverse; }
+  .silk-path.p3 { animation-duration: 11s; }
+  .hero-stage.running .silk-path { animation-duration: 1.3s; stroke-width: 3.4; }
+  @keyframes ribbonDrift {
+    0% { transform: translateY(0px); opacity: 0.85; }
+    100% { transform: translateY(-2.5px); opacity: 1; }
+  }
+  .hero-status-line { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: var(--accent-text); }
+  .pulse-dot {
+    width: 7px; height: 7px; border-radius: 999px; background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+    animation: pulseRing 2.2s infinite; flex-shrink: 0;
+  }
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.42); }
+    70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+  .hero-big-title { margin: 3px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .hero-num-grad { color: var(--accent-text); }
+  .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+  .split-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    font-size: 11.5px; color: var(--text-2);
+  }
+  .split-chip .dot { width: 6px; height: 6px; border-radius: 999px; }
+  .hero-cta-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .hero-cta-row .btn-silk { padding: 0 15px; }
+
+  .record-card {
+    padding: 18px 20px; border-radius: 15px;
+    background: var(--card-bg); border: 1px solid var(--card-bd);
+    box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
+    min-width: 0;
+  }
+  .rc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+  .rc-title { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; }
+  .btn-poster-chip {
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--poster-chip-bg);
+    border: 1px solid var(--poster-chip-bd);
+    color: var(--text-1); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .btn-poster-chip svg { color: var(--accent-text); flex-shrink: 0; }
+  .btn-poster-chip .chip-arrow { color: var(--text-3); font-size: 11px; transition: transform 140ms ease, color 140ms ease; }
+  .btn-poster-chip:hover {
+    background: var(--accent-soft-bg);
+    border-color: var(--accent-soft-bd);
+    color: var(--accent-text);
+  }
+  .btn-poster-chip:hover .chip-arrow { color: var(--accent-text); transform: translate(1px, -1px); }
+
+  .rc-body { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+  .rc-metrics-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .rc-metric-cell {
+    padding: 10px 12px; border-radius: 11px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
+  }
+  .rc-k { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc-sub { font-size: 10.5px; color: var(--text-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc-v { font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc-v.accent { color: var(--accent-text); }
+  .rc-v.warn { color: var(--pill-amber-fg); }
+  .symptom-section { display: flex; flex-direction: column; gap: 7px; }
+  .symptom-head { font-size: 11px; font-weight: 600; color: var(--text-3); }
+  .symptom-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .symptom-btn {
+    padding: 7px 9px; border-radius: 9px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    color: var(--text-1); font-size: 11.5px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    text-align: left; min-width: 0;
+  }
+  .symptom-btn:hover { background: var(--accent-soft-bg); border-color: var(--accent-soft-bd); color: var(--accent-text); }
+  .symptom-btn-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .symptom-btn-l span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .symptom-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; background: var(--accent); }
+  .symptom-btn[data-sym-tone="amber"] .symptom-dot { background: var(--amber); }
+  .symptom-arr { color: var(--text-3); font-size: 11px; flex-shrink: 0; }
+  .symptom-btn:hover .symptom-arr { color: var(--accent-text); }
+  .t-row.highlight-focus {
+    box-shadow: inset 0 0 0 1.5px var(--accent-soft-bd);
+    background: var(--accent-soft-bg);
+  }
+
+  .bento-card {
+    padding: 18px 20px; border-radius: 15px;
+    background: var(--card-bg); border: 1px solid var(--card-bd);
+    box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
+    min-width: 0;
+  }
+  .bento-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+  .bento-title { font-size: 13.5px; font-weight: 700; }
+  .bento-meta { font-size: 11.5px; color: var(--text-3); }
+
+  .bento-telemetry-wrap { display: flex; align-items: center; gap: 16px; flex: 1; }
+  .bento-gauge-col { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+  .gauge-wrap { position: relative; width: 116px; height: 116px; display: flex; align-items: center; justify-content: center; }
+  .gauge-center { position: absolute; text-align: center; }
+  .gauge-pct { font-size: 23px; font-weight: 800; letter-spacing: -0.03em; display: block; line-height: 1.1; }
+  .gauge-lbl { font-size: 10.5px; color: var(--text-3); }
+  .ram-pill {
+    padding: 3px 10px; border-radius: 999px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    font-size: 11px; font-weight: 600; color: var(--text-2);
+  }
+  .bento-tele-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .bento-tele-row { display: flex; align-items: center; gap: 10px; }
+  .bento-tele-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .bento-tele-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .bento-tele-k { font-weight: 600; color: var(--text-1); }
+  .bento-tele-v { font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tele-track { height: 6px; width: 100%; border-radius: 999px; background: var(--track-bg); overflow: hidden; }
+  .tele-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--wave-c1), var(--wave-c2)); transition: width 350ms ease; }
+  .tele-fill.warn { background: linear-gradient(90deg, #D97706, #F59E0B); }
+  .tele-fill.danger { background: linear-gradient(90deg, #E11D48, #F43F5E); }
+
+  .seg-mem-bar { height: 7px; width: 100%; border-radius: 999px; background: var(--track-bg); overflow: hidden; display: flex; gap: 2px; padding: 1px; }
+  .seg-mem-part { height: 100%; border-radius: 999px; transition: width 350ms ease; }
+  .top-list { display: flex; flex-direction: column; gap: 7px; }
+  .top-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border-radius: 10px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+  }
+  #homeTopList { flex: 1; gap: 8px; }
+  #homeTopList .top-row { flex: 1; min-height: 48px; max-height: 62px; padding: 8px 11px; }
+  .top-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+  .top-name { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .top-name > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .top-mb { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+
+  /* TAB 2: TARGETS (3 Tiers + Drag & Drop + Context Menu) */
+  .tier-zone { border-radius: 14px; transition: box-shadow 160ms ease, background-color 160ms ease; }
+  .tier-zone.drag-over {
+    box-shadow: 0 0 0 2px var(--accent), 0 8px 24px var(--drop-glow);
+    background: var(--drop-glow);
+  }
+  .group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .group-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--text-1); }
+  .tier-badge { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+  .tier-badge.t1 { background: var(--pill-emerald-bg); color: var(--pill-emerald-fg); }
+  .tier-badge.t2, .tier-badge.t3 { background: var(--pill-neutral-bg); color: var(--pill-neutral-fg); }
+
+  .list-card { border-radius: 13px; background: var(--card-bg); border: 1px solid var(--card-bd); box-shadow: var(--card-shadow); overflow: visible; }
+  .list-card-inner { border-radius: 13px; overflow: visible; }
+  .t-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 13px;
+    transition: background-color 140ms ease, opacity 140ms ease;
+    position: relative;
+  }
+  .t-row:first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+  .t-row:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+  .t-row + .t-row { border-top: 1px solid var(--divider); }
+  .t-row.selectable:hover { background: var(--card-hover); }
+  .t-row.checked { background: rgba(16, 185, 129, 0.075); }
+  html[data-theme="light"] .t-row.checked { background: rgba(5, 150, 105, 0.055); }
+  .t-row.dragging { opacity: 0.45; }
+
+  .drag-grip {
+    color: var(--text-3); cursor: grab; display: inline-flex; align-items: center; justify-content: center;
+    padding: 4px 2px; border-radius: 5px; flex-shrink: 0; opacity: 0.65;
+  }
+  .drag-grip:hover { opacity: 1; color: var(--text-1); background: var(--btn-soft-bg); }
+  .drag-grip:active { cursor: grabbing; }
+
+  .chk {
+    width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--text-3);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF;
+    cursor: pointer;
+  }
+  .t-row.checked .chk { background: var(--accent); border-color: var(--accent); }
+  .t-row:not(.checked) .chk svg { opacity: 0; }
+  .t-info { flex: 1; min-width: 0; }
+  .t-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; }
+  .t-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; position: relative; }
+
+  .tag-pill { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 600; }
+  .tag-pill.emerald { background: var(--pill-emerald-bg); color: var(--pill-emerald-fg); }
+  .tag-pill.cyan { background: var(--pill-cyan-bg); color: var(--pill-cyan-fg); }
+  .tag-pill.amber { background: var(--pill-amber-bg); color: var(--pill-amber-fg); }
+  .tag-pill.neutral { background: var(--pill-neutral-bg); color: var(--pill-neutral-fg); }
+
+  .lock-chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 6px; border-radius: 5px;
+    background: var(--pill-amber-bg); color: var(--pill-amber-fg);
+    font-size: 10.5px; font-weight: 600;
+  }
+
+  .mb-pill {
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    font-size: 11.5px; font-weight: 600; color: var(--text-2);
+  }
+  .mb-pill.idle { background: var(--pill-emerald-bg); color: var(--pill-emerald-fg); border-color: var(--pill-emerald-bd); }
+
+  .more-menu {
+    position: absolute; top: 32px; right: 0; z-index: 45;
+    min-width: 184px; padding: 5px; border-radius: 11px;
+    background: var(--modal-bg); border: 1px solid var(--card-bd-strong);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .more-menu.flip-up { top: auto; bottom: 32px; }
+  .more-item {
+    width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px;
+    font-size: 12px; font-weight: 500; color: var(--text-1);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .more-item:hover { background: var(--btn-soft-hover); }
+
+  .inline-ignored-box { border-top: 1px solid var(--divider); background: var(--card-sub); border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+  .inline-ignored-toggle {
+    width: 100%; padding: 9px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 600; color: var(--text-2);
+  }
+  .inline-ignored-toggle:hover { background: var(--card-hover); color: var(--text-1); }
+  .inline-ignored-list { padding: 8px 14px 12px; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--divider); }
+  .ignored-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 6px 4px 10px; border-radius: 8px;
+    background: var(--card-bg); border: 1px solid var(--card-bd); font-size: 12px;
+  }
+
+  .forbidden-box {
+    border-radius: 13px; background: var(--card-bg); border: 1px solid var(--card-bd); box-shadow: var(--card-shadow); overflow: hidden;
+  }
+  .forbidden-toggle {
+    width: 100%; padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 700; color: var(--text-1);
+    background: var(--card-sub);
+  }
+  .forbidden-toggle:hover { background: var(--card-hover); }
+  .forbidden-note { padding: 9px 14px; font-size: 11.5px; color: var(--text-2); border-top: 1px solid var(--divider); }
+  .prot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 0 14px 14px; }
+  .prot-card {
+    padding: 10px 12px; border-radius: 10px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+
+  /* TAB 3: RESCUE */
+  .rescue-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .rescue-card {
+    padding: 16px; border-radius: 14px;
+    background: var(--card-bg); border: 1px solid var(--card-bd); box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .rescue-card:hover, .rescue-card.highlight-focus { border-color: var(--accent-soft-bd); }
+  .rescue-head { display: flex; align-items: center; justify-content: space-between; }
+  .rescue-title { margin: 8px 0 3px; font-size: 14.5px; font-weight: 700; }
+  .rescue-desc { margin: 0; font-size: 12px; color: var(--text-2); }
+  .rescue-foot {
+    padding-top: 10px; border-top: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .rescue-foot span { color: var(--text-2); }
+  .rescue-calm-footer {
+    margin-top: 2px; padding: 11px 14px; border-radius: 11px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    color: var(--text-2); font-size: 12px; display: flex; align-items: center; gap: 9px;
+  }
+
+  /* TAB 4: LOGS */
+  .logs-toolbar {
+    flex-shrink: 0; padding: 10px 24px;
+    border-bottom: 1px solid var(--divider);
+    background: var(--card-sub);
+    display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  }
+  .log-cat-wrap {
+    position: relative; display: inline-flex; align-items: center;
+    height: 30px; min-width: 124px; max-width: 164px; flex-shrink: 0;
+    border-radius: 8px; background: var(--card-bg); border: 1px solid var(--card-bd);
+    color: var(--text-2); transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .log-cat-wrap:hover { background: var(--btn-soft-hover); color: var(--text-1); }
+  .log-cat-wrap.filtered {
+    background: var(--pill-emerald-bg); border-color: var(--pill-emerald-bd); color: var(--pill-emerald-fg);
+  }
+  .log-chip-dot {
+    position: absolute; left: 9px; width: 6px; height: 6px; border-radius: 999px; pointer-events: none;
+  }
+  .log-cat-select {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 100%; padding: 0 24px 0 21px;
+    border: none; outline: none; background: transparent; cursor: pointer;
+    color: inherit; font-family: inherit; font-size: 11.5px; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .log-cat-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft-bg); }
+  .log-cat-arrow {
+    position: absolute; right: 7px; pointer-events: none; opacity: 0.72;
+  }
+  .logs-date-seg {
+    display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+    height: 30px; padding: 2px; border-radius: 8px;
+    background: var(--card-bg); border: 1px solid var(--card-bd);
+  }
+  .log-date-btn {
+    height: 24px; padding: 0 8px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--text-2); white-space: nowrap;
+  }
+  .log-date-btn:hover { color: var(--text-1); }
+  .log-date-btn.active {
+    background: var(--seg-active-bg);
+    color: var(--text-1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--card-bd-strong);
+  }
+  .log-search-box {
+    display: inline-flex; align-items: center; gap: 6px;
+    flex: 1; min-width: 120px; height: 30px; padding: 0 9px; border-radius: 8px;
+    background: var(--card-bg); border: 1px solid var(--card-bd);
+    color: var(--text-3);
+  }
+  .log-search-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft-bg);
+  }
+  .log-search-input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: var(--text-1); font-size: 12px;
+    user-select: text; -webkit-user-select: text;
+  }
+  .log-search-input:focus-visible { outline: none; }
+  .logs-toolbar .btn-xs { height: 30px; padding: 0 10px; border-radius: 8px; flex-shrink: 0; }
+  .log-summary-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--text-2); padding: 0 2px; }
+  .log-groups { display: flex; flex-direction: column; gap: 11px; }
+  .log-date-group {
+    border-radius: 13px; background: var(--card-bg);
+    border: 1px solid var(--card-bd); box-shadow: var(--card-shadow); overflow: hidden;
+  }
+  .log-date-head {
+    width: 100%; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--card-sub); text-align: left;
+  }
+  .log-date-head:hover { background: var(--card-hover); }
+  .log-date-left { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--text-1); }
+  .log-date-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .log-date-body {
+    border-top: 1px solid var(--divider);
+    padding: 12px 14px 12px 28px;
+    position: relative;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .log-date-body::before {
+    content: ""; position: absolute; left: 17px; top: 18px; bottom: 18px;
+    width: 2px; background: var(--divider);
+  }
+  .tl-item {
+    position: relative; padding: 10px 12px; border-radius: 10px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .tl-item .tl-dot {
+    position: absolute; left: -15px; top: 15px;
+    width: 8px; height: 8px; border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--card-bg);
+  }
+  .tl-item .tl-dot.cat-batch { background: var(--accent); }
+  .tl-item .tl-dot.cat-single { background: var(--text-2); }
+  .tl-item .tl-dot.cat-rescue { background: var(--amber); }
+  .tl-item .tl-dot.cat-scan, .tl-item .tl-dot.cat-config { background: var(--text-3); }
+  .tl-main { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+  .tl-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tl-title { font-weight: 600; font-size: 13px; color: var(--text-1); }
+  .tl-sub { font-size: 11.5px; color: var(--text-2); margin-top: 3px; }
+  .log-empty-card {
+    padding: 28px 20px; border-radius: 13px;
+    background: var(--card-bg); border: 1px solid var(--card-bd);
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--text-2); font-size: 12.5px;
+  }
+
+  /* TAB 5: SETTINGS */
+  .settings-sec { display: flex; flex-direction: column; gap: 8px; }
+  .settings-sec-title {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 700; color: var(--text-2); padding-left: 2px;
+  }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 15px; }
+  .set-row + .set-row { border-top: 1px solid var(--divider); }
+  .set-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .set-title { font-size: 13.5px; font-weight: 600; }
+  .set-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+  .chip-group { display: inline-flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+  .code-pill {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    background: var(--card-sub); border: 1px solid var(--card-bd);
+    font-family: var(--font-mono); font-size: 11px; color: var(--pill-cyan-fg);
+  }
+  .switch {
+    position: relative; width: 40px; height: 22px; border-radius: 999px;
+    background: var(--switch-off); flex-shrink: 0; transition: background-color 180ms ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+    border-radius: 999px; background: #FFF; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: transform 180ms ease;
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(18px); }
+  .switch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .threshold-control { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .threshold-slider-wrap { width: 174px; display: flex; flex-direction: column; gap: 4px; }
+  .threshold-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--wave-c1) 0%, var(--wave-c2) var(--th-pct, 0%), var(--track-bg) var(--th-pct, 0%));
+    cursor: pointer; outline: none; margin: 4px 0 0;
+  }
+  .threshold-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 999px;
+    background: #FFFFFF; border: 2px solid var(--accent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    transition: transform 120ms ease, box-shadow 150ms ease;
+  }
+  .threshold-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 4px var(--accent-soft-bg), 0 2px 6px rgba(0, 0, 0, 0.28);
+  }
+  .threshold-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-3); }
+  .threshold-input-box {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 30px; padding: 0 9px; border-radius: 8px;
+    background: var(--card-sub); border: 1px solid var(--card-bd-strong);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .threshold-input-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft-bg);
+  }
+  .threshold-input {
+    width: 40px; border: none; outline: none; background: transparent;
+    color: var(--text-1); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700;
+    text-align: right; user-select: text; -webkit-user-select: text;
+  }
+  .threshold-input:focus-visible { outline: none; }
+  .threshold-unit { font-size: 11px; color: var(--text-3); font-weight: 600; }
+
+  .spin-anim { animation: spin360 0.8s linear infinite; }
+  @keyframes spin360 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(15, 20, 28, 0.44);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .native-alert {
+    width: min(404px, 100%); border-radius: 16px;
+    background: var(--modal-bg); border: 1px solid var(--card-bd-strong);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.52);
+    padding: 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+  }
+  .alert-rows {
+    width: 100%; border-radius: 11px; background: var(--card-sub); border: 1px solid var(--card-bd);
+    text-align: left; max-height: 210px; overflow-y: auto;
+  }
+  .alert-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; }
+
+  .poster-modal {
+    width: min(450px, 100%); border-radius: 20px;
+    background: radial-gradient(380px 220px at 20% 10%, rgba(16, 185, 129, 0.16), transparent 70%),
+                radial-gradient(320px 200px at 90% 85%, rgba(20, 184, 166, 0.14), transparent 70%),
+                #282F3C;
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+    padding: 24px; color: #F4F6FA; display: flex; flex-direction: column; gap: 16px;
+  }
+  .poster-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .poster-stat { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.065); border: 1px solid rgba(255,255,255,0.12); }
+  .poster-stat-v { font-size: 18px; font-weight: 800; color: #5EEAD4; margin-top: 4px; }
+
+  .mini-toast {
+    position: fixed; top: 18px; left: 50%; transform: translate(-50%, -10px);
+    z-index: 95; padding: 7px 14px; border-radius: 999px;
+    background: var(--text-1); color: var(--modal-bg);
+    font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+  .mini-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .clues-box {
+    margin-top: 8px; padding: 7px 10px; border-radius: 9px;
+    background: var(--pill-amber-bg); border: 1px solid var(--pill-amber-bd, rgba(245,158,11,0.28));
+    font-size: 11px; color: var(--pill-amber-fg); line-height: 1.45; display: none;
+  }
+
+  @media (max-width: 880px) {
+    .home-bento-grid, .rescue-grid, .prot-grid { grid-template-columns: 1fr; }
+    .home-bento-grid { grid-template-rows: auto; }
+    #heroStage { order: 1; }
+    #teleCard { order: 2; }
+    #top4Card { order: 3; }
+    .record-card { order: 4; }
+    .app-sidebar { width: 196px; }
+  }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="rsBrandWave" x1="10%" y1="75%" x2="95%" y2="25%"><stop offset="0%" stop-color="#22C55E"/><stop offset="55%" stop-color="#2DD4BF"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient><symbol id="rsWaveSym" viewBox="0 0 18 18"><path fill="url(#rsBrandWave)" d="M1.5 8.9 C6.8 9.4 11.4 1.4 16.5 5.9 C16.7 6.2 16.2 6.5 15.6 6.3 C11.8 4.3 6.4 10.6 1.5 8.9 Z M2.3 12.2 C7.2 12.6 11.0 5.9 15.3 10.0 C15.5 10.2 15.0 10.5 14.5 10.3 C11.1 8.4 6.7 13.7 2.3 12.2 Z M4.3 14.7 C7.8 14.8 10.4 10.3 13.1 12.9 C13.2 13.1 12.8 13.3 12.4 13.1 C10.1 12.2 7.3 15.6 4.3 14.7 Z"/></symbol></defs></svg>
+  <div class="app-shell">
+    <!-- Frosted Sidebar -->
+    <aside class="app-sidebar">
+      <div class="traffic-spacer" aria-hidden="true"></div>
+      <div class="brand-row">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 18 18" fill="none"><use href="#rsWaveSym"/></svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-title">ReSilky</div>
+          <div id="brandTagline" class="brand-sub">轻刷新，让 Mac 更丝滑</div>
+        </div>
+      </div>
+
+      <nav id="primaryNavMenu" class="nav-list" role="tablist" aria-orientation="vertical" aria-label="Primary Navigation">
+        <button id="nav-tab-overview" class="nav-btn" data-tab="overview" type="button" role="tab" aria-selected="false" aria-controls="tab-overview" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span id="navLblOverview">概览</span>
+        </button>
+        <button id="nav-tab-targets" class="nav-btn" data-tab="targets" type="button" role="tab" aria-selected="false" aria-controls="tab-targets" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span id="navLblTargets">清理项</span>
+        </button>
+        <button id="nav-tab-rescue" class="nav-btn" data-tab="rescue" type="button" role="tab" aria-selected="false" aria-controls="tab-rescue" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span id="navLblRescue">卡顿急救</span>
+        </button>
+        <button id="nav-tab-logs" class="nav-btn" data-tab="logs" type="button" role="tab" aria-selected="false" aria-controls="tab-logs" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span id="navLblLogs">操作记录</span>
+        </button>
+        <button id="nav-tab-settings" class="nav-btn" data-tab="settings" type="button" role="tab" aria-selected="false" aria-controls="tab-settings" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span id="navLblSettings">设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="machine-card">
+        <div class="machine-top">
+          <span id="sidebarMachineName" class="machine-name">Mac</span>
+          <button id="btnPrivacyEye" class="eye-btn" type="button" title="临时查看真实电脑名" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div id="hostInfo" class="machine-spec">正在初始化…</div>
+        <div class="machine-uptime-row">
+          <span id="sidebarUptimeLbl">连续运行</span>
+          <span id="sidebarUptimeVal" class="uptime-badge mono">--</span>
+        </div>
+        <div class="machine-foot">
+          <button id="btnSidebarGuard" class="guard-link" type="button">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="sidebarGuardText">7 项系统禁区 ›</span>
+          </button>
+          <span id="sidebarVerText" class="mono">v--</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Canvas -->
+    <main class="app-canvas">
+      <div id="srAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+      <div id="unavailableBanner" class="unavailable-bar" role="alert">
+        <span id="unavailableText">系统核心指标采集失败，当前已禁用操作。</span>
+        <button id="btnRetryAvail" class="btn-xs" type="button">重试采集</button>
+      </div>
+
+      <!-- Floating Top Result Card -->
+      <div id="floatResultBanner" class="float-result-banner" role="status" aria-live="polite">
+        <div class="fr-left">
+          <div class="fr-icon" id="frIconBox">✓</div>
+          <div style="min-width:0;">
+            <div id="frTitle" class="fr-title">轻刷完成</div>
+            <div id="frSub" class="fr-sub">--</div>
+          </div>
+        </div>
+        <div class="fr-actions">
+          <button id="frReopenBtn" class="btn-xs cyan" type="button" style="display:none;">重新打开</button>
+          <button id="frActionBtn" class="btn-xs emerald" type="button" style="display:none;">在访达中定位</button>
+          <button id="frDetailBtn" class="btn-xs" type="button">操作记录</button>
+          <button id="frCloseBtn" class="btn-ghost-x" type="button" title="收起">✕</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-pane" role="tabpanel" aria-labelledby="nav-tab-overview">
+        <div class="home-scroll">
+          <div class="home-bento-grid">
+            <div id="heroStage" class="hero-stage">
+              <div>
+                <div class="hero-status-line">
+                  <span class="pulse-dot"></span>
+                  <span id="heroStatusText">实时体检就绪 · 第一档默认无副作用轻刷</span>
+                </div>
+                <div class="silk-wave-box">
+                  <svg class="silk-wave-svg" viewBox="0 0 440 48">
+                    <defs>
+                      <linearGradient id="silkGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:var(--wave-c1);stop-opacity:0.25"/>
+                        <stop offset="50%" style="stop-color:var(--wave-c1);stop-opacity:0.95"/>
+                        <stop offset="100%" style="stop-color:var(--wave-c2);stop-opacity:0.9"/>
+                      </linearGradient>
+                      <linearGradient id="silkGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:var(--wave-c2);stop-opacity:0.18"/>
+                        <stop offset="55%" style="stop-color:var(--wave-c2);stop-opacity:0.85"/>
+                        <stop offset="100%" style="stop-color:var(--wave-c1);stop-opacity:0.75"/>
+                      </linearGradient>
+                    </defs>
+                    <path class="silk-path p1" d="M 4 32 C 90 32, 150 10, 235 18 C 315 26, 365 7, 434 13" stroke="url(#silkGrad1)" stroke-width="3.2"/>
+                    <path class="silk-path p2" d="M 14 38 C 110 36, 170 18, 260 25 C 335 31, 380 16, 428 20" stroke="url(#silkGrad2)" stroke-width="2.2"/>
+                    <path class="silk-path p3" d="M 42 43 C 140 40, 210 27, 285 32 C 348 36, 384 26, 416 28" stroke="url(#silkGrad1)" stroke-width="1.5" opacity="0.65"/>
+                  </svg>
+                </div>
+                <h2 class="hero-big-title">
+                  <span id="heroTitlePrefix">一键队列可轻刷</span>
+                  <span id="heroBigAmount" class="hero-num-grad mono">--</span>
+                </h2>
+                <div class="hero-chips">
+                  <span class="split-chip"><span class="dot" style="background:var(--accent);"></span><span id="chipSafeSummary">第一档已选 · --</span></span>
+                  <span class="split-chip"><span class="dot" style="background:var(--text-3);"></span><span id="chipManualSummary">运行中可单点 · --</span></span>
+                </div>
+              </div>
+              <div class="hero-cta-row">
+                <button id="btnHeroRefresh" class="btn-silk" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <span id="btnHeroRefreshTxt">一键轻刷 (0 项)</span>
+                </button>
+                <button id="btnHomeRescan" class="btn-soft" type="button">重新体检</button>
+                <button id="btnHomeGoTargets" class="btn-xs" type="button">编排清理项 ›</button>
+              </div>
+            </div>
+
+            <!-- Status & Quick Symptom Card -->
+            <div class="record-card">
+              <div class="rc-head">
+                <span class="rc-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  <span id="rcCardTitle">运行与症状速查</span>
+                </span>
+                <button id="btnOpenSharePoster" class="btn-poster-chip" type="button">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+                  <span id="btnPosterTxt">运行摘要</span>
+                  <span class="chip-arrow">↗</span>
+                </button>
+              </div>
+              <div class="rc-body">
+                <div class="rc-metrics-row">
+                  <div class="rc-metric-cell">
+                    <span id="rcUptimeTitle" class="rc-k">连续未重启</span>
+                    <span id="rcUptimeVal" class="rc-v mono">--</span>
+                    <span id="rcCountSub" class="rc-sub mono">已轻刷 0 次</span>
+                  </div>
+                  <div class="rc-metric-cell">
+                    <span id="rcLastDeltaTitle" class="rc-k">上次实测变化</span>
+                    <span id="rcLastDeltaVal" class="rc-v mono">暂无实测</span>
+                    <span id="rcLastDeltaSub" class="rc-sub mono">实测后值 - 前值</span>
+                  </div>
+                </div>
+                <div class="symptom-section">
+                  <div id="symptomSecTitle" class="symptom-head">常见卡顿症状速查（点击直达）</div>
+                  <div class="symptom-grid">
+                    <button id="btnSymLag" class="symptom-btn" type="button">
+                      <span class="symptom-btn-l"><span class="symptom-dot"></span><span id="symLagTxt">输入法 / 预览粘滞</span></span>
+                      <span class="symptom-arr">›</span>
+                    </button>
+                    <button id="btnSymFinder" class="symptom-btn" type="button" data-sym-tone="amber">
+                      <span class="symptom-btn-l"><span class="symptom-dot"></span><span id="symFinderTxt">访达卡死无响应</span></span>
+                      <span class="symptom-arr">›</span>
+                    </button>
+                    <button id="btnSymMenubar" class="symptom-btn" type="button" data-sym-tone="amber">
+                      <span class="symptom-btn-l"><span class="symptom-dot"></span><span id="symMenuTxt">菜单栏 / 控制中心</span></span>
+                      <span class="symptom-arr">›</span>
+                    </button>
+                    <button id="btnSymClip" class="symptom-btn" type="button" data-sym-tone="amber">
+                      <span class="symptom-btn-l"><span class="symptom-dot"></span><span id="symClipTxt">复制粘贴失灵</span></span>
+                      <span class="symptom-arr">›</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Telemetry Card -->
+            <div id="teleCard" class="bento-card">
+              <div class="bento-head">
+                <span id="teleCardTitle" class="bento-title">系统实时体检与压力遥测</span>
+                <span id="teleStatusPill" class="tag-pill emerald">运行平稳</span>
+              </div>
+              <div class="bento-telemetry-wrap">
+                <div class="bento-gauge-col">
+                  <div class="gauge-wrap">
+                    <svg width="116" height="116" viewBox="0 0 116 116" style="transform:rotate(135deg);">
+                      <defs>
+                        <linearGradient id="ramArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" style="stop-color:var(--wave-c1)"/>
+                          <stop offset="100%" style="stop-color:var(--wave-c2)"/>
+                        </linearGradient>
+                      </defs>
+                      <circle cx="58" cy="58" r="45" fill="none" stroke="var(--track-bg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="212.06 282.74"/>
+                      <circle id="homeRamArc" cx="58" cy="58" r="45" fill="none" stroke="url(#ramArcGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="212.06 282.74" stroke-dashoffset="55"/>
+                    </svg>
+                    <div class="gauge-center">
+                      <span id="homeRamPct" class="gauge-pct mono">--%</span>
+                      <span id="homeRamLbl" class="gauge-lbl">可用余量</span>
+                    </div>
+                  </div>
+                  <span id="homeRamCapPill" class="ram-pill mono">-- GB</span>
+                </div>
+
+                <div class="bento-tele-list">
+                  <div id="teleWsRow" class="bento-tele-row">
+                    <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+                    <div class="bento-tele-body">
+                      <div class="bento-tele-top"><span id="teleWsLbl" class="bento-tele-k">画面合成</span><span id="teleWsVal" class="bento-tele-v mono">--</span></div>
+                      <div class="tele-track"><div id="teleWsFill" class="tele-fill" style="width:0%;"></div></div>
+                    </div>
+                  </div>
+                  <div class="bento-tele-row">
+                    <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                    <div class="bento-tele-body">
+                      <div class="bento-tele-top"><span id="teleLoadLbl" class="bento-tele-k">系统负载</span><span id="teleLoadVal" class="bento-tele-v mono">--</span></div>
+                      <div class="tele-track"><div id="teleLoadFill" class="tele-fill" style="width:0%;"></div></div>
+                    </div>
+                  </div>
+                  <div class="bento-tele-row">
+                    <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg></span>
+                    <div class="bento-tele-body">
+                      <div class="bento-tele-top"><span id="teleSwapLbl" class="bento-tele-k">虚拟内存 Swap</span><span id="teleSwapVal" class="bento-tele-v mono">--</span></div>
+                      <div class="tele-track"><div id="teleSwapFill" class="tele-fill" style="width:0%;"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div id="homeCluesBox" class="clues-box"></div>
+            </div>
+
+            <!-- Memory Top 4 Card -->
+            <div id="top4Card" class="bento-card">
+              <div class="bento-head">
+                <span id="top4CardTitle" class="bento-title">内存占用 Top 4</span>
+                <button id="btnOverviewGoTargets" class="btn-xs" type="button">管理全部 ›</button>
+              </div>
+              <div class="seg-mem-bar">
+                <div id="segSysPart" class="seg-mem-part" style="width:24%;background:var(--seg-sys);"></div>
+                <div id="segAppPart" class="seg-mem-part" style="width:20%;background:var(--seg-app);"></div>
+                <div id="segSafePart" class="seg-mem-part" style="width:6%;background:var(--accent);"></div>
+              </div>
+              <div id="homeTopList" class="top-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TARGETS -->
+      <section id="tab-targets" class="tab-pane" role="tabpanel" aria-labelledby="nav-tab-targets">
+        <div class="page-header">
+          <div>
+            <h2 id="targetsPageTitle" class="page-title">清理项</h2>
+            <p id="targetsPageDesc" class="page-desc">第一档默认放零副作用服务，第二档软件可按需拖拽或用右侧「···」自由调整归属</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <button id="btnResetTiers" class="btn-soft" type="button">恢复默认分组</button>
+            <button id="btnTargetsRescan" class="btn-soft" type="button">重新体检</button>
+            <button id="btnRunBatchTargets" class="btn-silk sm" type="button">轻刷已选 (0)</button>
+          </div>
+        </div>
+
+        <div id="targetsScroll" class="page-scroll">
+          <!-- TIER 1 -->
+          <section id="tier1Zone" class="tier-zone" data-drop-tier="1">
+            <div class="group-head">
+              <span class="group-title">
+                <span id="tier1Badge" class="tier-badge t1">第一档</span>
+                <span id="tier1Desc">一键轻刷（可批量执行 · 遵循「跳过确认」设置）</span>
+              </span>
+              <span id="tier1Total" class="bento-meta mono">0 MB</span>
+            </div>
+            <div class="list-card">
+              <div id="tier1List" class="list-card-inner"></div>
+            </div>
+          </section>
+
+          <!-- TIER 2 -->
+          <section id="tier2Zone" class="tier-zone" data-drop-tier="2">
+            <div class="group-head">
+              <span class="group-title">
+                <span id="tier2Badge" class="tier-badge t2">第二档</span>
+                <span id="tier2Desc">手动单点减负（退出 / 重启 · 拖拽或「···」可加入第一档）</span>
+              </span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="tier2Meta" class="bento-meta mono">按内存降序</span>
+                <button id="btnToggleShowBelow" class="btn-xs" type="button" style="display:none;">显示全部</button>
+              </div>
+            </div>
+            <div class="list-card">
+              <div id="tier2List" class="list-card-inner"></div>
+              <div id="inlineIgnoredWrap" class="inline-ignored-box" style="display:none;">
+                <button id="btnToggleInlineIgnored" class="inline-ignored-toggle" type="button">
+                  <span id="inlineIgnoredTitle">已忽略 0 项</span>
+                  <span id="inlineIgnoredArrow">▾</span>
+                </button>
+                <div id="inlineIgnoredList" class="inline-ignored-list" style="display:none;"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TIER 3 (Collapsed by default) -->
+          <section id="tier3Box" class="forbidden-box">
+            <button id="btnToggleForbidden" class="forbidden-toggle" type="button" aria-expanded="false">
+              <span style="display:flex;align-items:center;gap:8px;">
+                <span id="tier3Badge" class="tier-badge t3">第三档</span>
+                <span id="tier3Title">系统绝对禁区（7 项编译硬锁 · 永不可操作）</span>
+              </span>
+              <span id="forbiddenArrow" style="color:var(--text-2);font-size:12px;">展开查看 ▾</span>
+            </button>
+            <div id="forbiddenBodyWrap" style="display:none;">
+              <div id="forbiddenNote" class="forbidden-note">仅收录触碰会直接导致注销、全盘卡死重索引、网页白屏或中断后台任务的系统核心组件；独立网盘客户端已放宽至第二档供你按需操作。</div>
+              <div id="forbiddenGrid" class="prot-grid" style="margin-top:10px;"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 3: RESCUE -->
+      <section id="tab-rescue" class="tab-pane" role="tabpanel" aria-labelledby="nav-tab-rescue">
+        <div class="page-header">
+          <div>
+            <h2 id="rescuePageTitle" class="page-title">卡顿急救</h2>
+            <p id="rescuePageDesc" class="page-desc">专治局部界面假死，点击单项经确认后立即复位恢复</p>
+          </div>
+        </div>
+        <div id="rescueScroll" class="page-scroll">
+          <div id="rescueGrid" class="rescue-grid"></div>
+          <div class="rescue-calm-footer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span id="rescueCalmText">小贴士：平时流畅无需操作此页；仅当访达无响应、菜单栏图标卡住或剪贴板失效时点对应卡片修复，每次均会弹窗确认。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: LOGS -->
+      <section id="tab-logs" class="tab-pane" role="tabpanel" aria-labelledby="nav-tab-logs">
+        <div class="page-header">
+          <div>
+            <h2 id="logsPageTitle" class="page-title">操作记录</h2>
+            <p id="logsPageDesc" class="page-desc">按操作分类与日期范围快速检索并折叠浏览历史体检、轻刷、退出与急救记录</p>
+          </div>
+          <button id="btnCopyReport" class="btn-soft" type="button">复制脱敏报告</button>
+        </div>
+        <div class="logs-toolbar">
+          <div id="logCatWrap" class="log-cat-wrap">
+            <span id="logCatDot" class="log-chip-dot" style="background:var(--text-3);"></span>
+            <select id="logCatSelect" class="log-cat-select" aria-label="按分类筛选"></select>
+            <svg class="log-cat-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div id="logDateBar" class="logs-date-seg">
+            <button class="log-date-btn active" data-date-range="all" type="button">全部</button>
+            <button class="log-date-btn" data-date-range="today" type="button">今天</button>
+            <button class="log-date-btn" data-date-range="7d" type="button">近 7 天</button>
+            <button class="log-date-btn" data-date-range="30d" type="button">近 30 天</button>
+          </div>
+          <div class="log-search-box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="logSearchInput" class="log-search-input" type="text" placeholder="搜索软件或关键词…" aria-label="搜索操作记录" />
+            <button id="btnLogSearchClear" class="btn-ghost-x" type="button" style="display:none;width:18px;height:18px;font-size:11px;" title="清除搜索">✕</button>
+          </div>
+          <button id="btnToggleAllLogDates" class="btn-xs" type="button">全部展开</button>
+        </div>
+        <div id="logsScroll" class="page-scroll">
+          <div id="logFilterSummary" class="log-summary-bar"></div>
+          <div id="logGroupsBox" class="log-groups"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SETTINGS -->
+      <section id="tab-settings" class="tab-pane" role="tabpanel" aria-labelledby="nav-tab-settings">
+        <div class="page-header">
+          <div>
+            <h2 id="settingsPageTitle" class="page-title">设置</h2>
+            <p id="settingsPageDesc" class="page-desc">外观语言、清理偏好、菜单栏常驻与隐私保护（「已忽略」留在清理项底部管理）</p>
+          </div>
+        </div>
+        <div id="settingsScroll" class="page-scroll">
+          <!-- Appearance & Language -->
+          <div class="settings-sec">
+            <div id="secAppearTitle" class="settings-sec-title">外观与语言</div>
+            <div class="list-card"><div class="list-card-inner">
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span>
+                  <div><div id="setThemeTitle" class="set-title">外观主题</div><div id="setThemeSub" class="set-sub">选择跟随系统、石墨深色或晨雾浅色</div></div>
+                </div>
+                <div id="themeChipGroup" class="chip-group">
+                  <button class="btn-xs" data-theme-val="auto" type="button">跟随系统</button>
+                  <button class="btn-xs" data-theme-val="dark" type="button">石墨深色</button>
+                  <button class="btn-xs" data-theme-val="light" type="button">晨雾浅色</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+                  <div><div id="setLangTitle" class="set-title">界面语言</div><div id="setLangSub" class="set-sub">支持简体中文、繁體中文、English 与跟随系统</div></div>
+                </div>
+                <div id="langChipGroup" class="chip-group">
+                  <button class="btn-xs" data-lang-val="auto" type="button">跟随系统</button>
+                  <button class="btn-xs" data-lang-val="zh-Hans" type="button">简体中文</button>
+                  <button class="btn-xs" data-lang-val="zh-Hant" type="button">繁體中文</button>
+                  <button class="btn-xs" data-lang-val="en" type="button">English</button>
+                </div>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- Cleaning & Confirmations -->
+          <div class="settings-sec">
+            <div id="secCleanTitle" class="settings-sec-title">清理与确认</div>
+            <div class="list-card"><div class="list-card-inner">
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                  <div><div id="setSkipTitle" class="set-title">跳过确认弹窗</div><div id="setSkipSub" class="set-sub">开启后一键轻刷与普通软件直出执行；手动上锁软件及卡顿急救仍弹窗</div></div>
+                </div>
+                <button id="swSkipConfirm" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="setSkipTitle"></button>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="20" y1="21" x2="20" y2="3"/></svg></span>
+                  <div><div id="setThreshTitle" class="set-title">软件显示门槛</div><div id="setThreshSub" class="set-sub">仅展示内存达到门槛的运行中软件（50–500 MB），避免列表过长</div></div>
+                </div>
+                <div class="threshold-control">
+                  <div class="threshold-slider-wrap">
+                    <input id="thresholdSlider" class="threshold-slider" type="range" min="50" max="500" step="1" value="50" aria-label="软件显示门槛滑块" />
+                    <div class="threshold-scale mono"><span>50 MB</span><span>500 MB</span></div>
+                  </div>
+                  <label class="threshold-input-box" title="输入 50–500 之间的数值后按回车生效">
+                    <input id="thresholdInput" class="threshold-input mono" type="text" inputmode="numeric" maxlength="4" value="50" aria-label="软件显示门槛数值" />
+                    <span class="threshold-unit">MB</span>
+                  </label>
+                </div>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M12 17h.01M17 17h.01"/></svg></span>
+                  <div><div id="setDockTitle" class="set-title">轻刷包含程序坞</div><div id="setDockSub" class="set-sub">刷新时屏幕轻闪约 0.5 秒；录屏或演示前可关闭</div></div>
+                </div>
+                <button id="swDockSafe" class="switch on" type="button" role="switch" aria-checked="true" aria-labelledby="setDockTitle"></button>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                  <div><div id="setRememberTitle" class="set-title">记住清理勾选</div><div id="setRememberSub" class="set-sub">下次打开时恢复第一档的勾选状态与自定义分组</div></div>
+                </div>
+                <button id="swRemember" class="switch on" type="button" role="switch" aria-checked="true" aria-labelledby="setRememberTitle"></button>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- Window & Residency -->
+          <div class="settings-sec">
+            <div id="secWinTitle" class="settings-sec-title">窗口与常驻</div>
+            <div class="list-card"><div class="list-card-inner">
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="M7 7h.01M11 7h.01M17 7h-2"/></svg></span>
+                  <div><div id="setMenuBarTitle" class="set-title">菜单栏常驻</div><div id="setMenuBarSub" class="set-sub">关闭主窗后自动销毁界面并驻留顶部菜单栏，随时轻刷与急救</div></div>
+                </div>
+                <button id="swMenuBar" class="switch on" type="button" role="switch" aria-checked="true" aria-labelledby="setMenuBarTitle"></button>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="15" rx="3"/><line x1="7" y1="15" x2="17" y2="15"/></svg></span>
+                  <div><div id="setHideDockTitle" class="set-title">隐藏程序坞图标</div><div id="setHideDockSub" class="set-sub">仅开启菜单栏常驻后可用；关闭常驻时自动恢复以防失联</div></div>
+                </div>
+                <button id="swHideDock" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="setHideDockTitle"></button>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></span>
+                  <div><div id="setLaunchTitle" class="set-title">开机自动启动</div><div id="setLaunchSub" class="set-sub">通过 macOS 原生登录项服务随开机轻量启动</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <button id="btnOpenLoginItems" class="btn-xs" type="button">打开登录项设置</button>
+                  <button id="swLaunchLogin" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="setLaunchTitle"></button>
+                </div>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- Privacy & Advanced -->
+          <div class="settings-sec">
+            <div id="secPrivTitle" class="settings-sec-title">隐私与高级</div>
+            <div class="list-card"><div class="list-card-inner">
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                  <div><div id="setHideHostTitle" class="set-title">隐去真实电脑名</div><div id="setHideHostSub" class="set-sub">概览、战报卡与脱敏报告仅显示通用机型名，保护分享隐私</div></div>
+                </div>
+                <button id="swHideHost" class="switch on" type="button" role="switch" aria-checked="true" aria-labelledby="setHideHostTitle"></button>
+              </div>
+            </div></div>
+
+            <div class="forbidden-box" style="margin-top:4px;">
+              <button id="btnToggleAdvanced" class="forbidden-toggle" type="button" aria-expanded="false">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  <span class="icon-box sm neutral"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+                  <span id="advDrawerTitle">高级与自动化（Raycast / 快捷指令）</span>
+                </span>
+                <span id="advArrow" style="color:var(--text-2);font-size:12px;">展开 ▾</span>
+              </button>
+              <div id="advBodyWrap" style="display:none;border-top:1px solid var(--divider);">
+                <div class="set-row">
+                  <div><div id="advSafeTitle" class="set-title">预选安全轻刷项</div><div style="margin-top:4px;"><code class="code-pill">resilky://refresh?preset=safe</code></div><div id="advSafeSub" class="set-sub">直达对应面板，仍遵守确认流程</div></div>
+                  <button id="btnCopyUrlSafe" class="btn-xs" type="button">复制</button>
+                </div>
+                <div class="set-row">
+                  <div><div id="advFinderTitle" class="set-title">定位访达急救卡</div><div style="margin-top:4px;"><code class="code-pill">resilky://repair?target=finder</code></div></div>
+                  <button id="btnCopyUrlFinder" class="btn-xs" type="button">复制</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- About ReSilky -->
+          <div class="settings-sec">
+            <div id="secAboutTitle" class="settings-sec-title">关于 ReSilky</div>
+            <div class="list-card"><div class="list-card-inner">
+              <div class="set-row">
+                <div class="set-left">
+                  <div class="brand-logo" style="width:36px;height:36px;border-radius:9px;" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 18 18" fill="none"><use href="#rsWaveSym"/></svg>
+                  </div>
+                  <div>
+                    <div class="set-title" style="display:flex;align-items:center;gap:8px;">
+                      <span>ReSilky</span><span id="aboutVerPill" class="tag-pill emerald">v1.0.0 · macOS 14.0+</span>
+                    </div>
+                    <div id="aboutUpdateSub" class="set-sub">内置 14 条签名规则 · 日常离线运行，仅手动检查更新时连接发布页</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <button id="btnCheckUpdate" class="btn-soft emerald-tint" type="button">
+                    <svg id="btnCheckUpdateIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span id="btnCheckUpdateTxt">检查更新</span>
+                  </button>
+                  <button id="btnSettingsCopyReport" class="btn-soft" type="button">复制脱敏报告</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <div class="set-left">
+                  <span class="icon-box neutral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                  <div><div id="aboutLicTitle" class="set-title">开源协议与版权</div><div id="aboutLicSub" class="set-sub">核心源码 GPL-3.0-only · 规则目录 MIT · Copyright © 2026 imFei (@isfhy)</div></div>
+                </div>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Share Poster Modal -->
+  <div id="posterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="posterHeaderTitle">
+    <div class="poster-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="brand-logo" style="width:36px;height:36px;border-radius:9px;" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 18 18" fill="none"><use href="#rsWaveSym"/></svg>
+          </div>
+          <div>
+            <div id="posterHeaderTitle" style="font-size:15px;font-weight:700;">ReSilky 丝滑护航战报</div>
+            <div id="posterHostSub" style="font-size:11.5px;color:#B8C2D1;">Mac · 已隐私脱敏</div>
+          </div>
+        </div>
+        <button id="posterCloseBtn" class="btn-ghost-x" type="button" style="color:#B8C2D1;">✕</button>
+      </div>
+      <div id="posterHeroLine" style="font-size:21px;font-weight:800;line-height:1.35;">--</div>
+      <div class="poster-grid">
+        <div class="poster-stat"><div id="posterCountLbl" style="font-size:11px;color:#B8C2D1;">累计轻刷</div><div id="posterCount" class="poster-stat-v mono">0 次</div></div>
+        <div class="poster-stat"><div id="posterSavedLbl" style="font-size:11px;color:#B8C2D1;">上次实测变化</div><div id="posterSaved" class="poster-stat-v mono">暂无实测</div></div>
+        <div class="poster-stat"><div id="posterGuardLbl" style="font-size:11px;color:#B8C2D1;">系统禁区</div><div id="posterGuardVal" class="poster-stat-v mono">7 项锁定</div></div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button id="posterCopyBtn" class="btn-silk sm" type="button" style="flex:1;">复制战报文案分享</button>
+        <button id="posterDoneBtn" class="btn-soft" type="button" style="color:#E2E8F0;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Check Update Modal -->
+  <div id="updateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="updModalTitle">
+    <div class="native-alert">
+      <div class="brand-logo" style="width:46px;height:46px;border-radius:11px;" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 18 18" fill="none"><use href="#rsWaveSym"/></svg>
+      </div>
+      <div>
+        <div id="updModalTitle" style="font-size:15px;font-weight:700;">当前已是最新版本</div>
+        <div id="updModalDesc" style="font-size:12px;color:var(--text-2);margin-top:4px;">--</div>
+      </div>
+      <div class="alert-rows" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span id="updCurrLbl" style="color:var(--text-2);">当前安装版本</span>
+          <span id="updCurrVal" class="mono" style="font-weight:600;">v1.0.0 (Universal)</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span id="updLatestLbl" style="color:var(--text-2);">发布通道状态</span>
+          <span id="updModalLatestVal" class="mono" style="font-weight:700;color:var(--pill-emerald-fg);">--</span>
+        </div>
+        <div id="updModalNote" style="font-size:11px;color:var(--text-3);padding-top:6px;border-top:1px solid var(--divider);line-height:1.45;">
+          说明：平时运行 100% 离线，仅在你主动点击「检查更新」时请求 GitHub Releases 元数据。
+        </div>
+      </div>
+      <div class="alert-btns">
+        <button id="updCloseBtn" class="btn-soft" type="button" style="height:34px;">关闭</button>
+        <button id="updActionBtn" class="btn-silk sm" type="button" style="height:34px;">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="miniToast" class="mini-toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SVG_NS = "http" + "://www.w3.org/2000/svg";
+
+  var I18N = {
+    "zh-Hans": {
+      tagline: "轻刷新，让 Mac 更丝滑",
+      navOverview: "概览", navTargets: "清理项", navRescue: "卡顿急救", navLogs: "操作记录", navSettings: "设置",
+      unavailMsg: "系统核心指标采集失败，当前已暂停操作。", retryAvail: "重试采集",
+      uptimeLbl: "连续运行", guardLink: "7 项系统禁区 ›", eyeTitle: "临时查看真实电脑名（15 秒后自动恢复）", eyeShown: "已临时显示真实电脑名（15 秒后自动隐去）",
+      heroReady: "上次检查 {time} · 默认只刷新安全后台服务", heroReadyNoTime: "检查就绪 · 默认只刷新安全后台服务",
+      heroPaused: "指标采集失败，已暂停执行", heroRunning: "正在复核进程身份并执行…",
+      heroTitlePrefix: "一键队列可轻刷", chipSafe: "第一档已选 · {n} 项 {mb}", chipManual: "运行中可单点 · {n} 项 {mb}",
+      btnHero: "一键轻刷 ({n} 项 · {mb})", btnHeroAllClear: "当前未选运行项", rescan: "重新体检", arrangeTargets: "编排清理项 ›",
+      rcTitle: "运行与症状速查", btnPoster: "运行摘要", rcUptimeTitle: "连续未重启", rcLastDeltaTitle: "上次实测变化",
+      rcCountSub: "已轻刷 {n} 次", noMeasuredYet: "暂无实测", noComparableShort: "无可比较", measuredFormulaSub: "实测后值 - 前值", measuredTimeSub: "{time} 实测",
+      symptomSecTitle: "常见卡顿症状速查（点击直达）", symLagTxt: "输入法 / 预览", symFinderTxt: "访达卡死", symMenuTxt: "菜单 / 控制中心", symClipTxt: "剪贴板失灵",
+      symLagToast: "已定位第一档输入法与预览服务，可勾选后一键轻刷", rcCountLbl: "累计轻刷", rcSavedLbl: "上次实测变化",
+      teleTitle: "系统体检与负载状态", teleOk: "运行平稳", teleBusy: "负载略高", teleUnavail: "采集异常", telePctLbl: "可用余量",
+      ramUnified: "{gb} GB 统一内存", ramPhysical: "{gb} GB 内存",
+      wsLbl: "画面合成", wsTip: "WindowServer 桌面合成核心（第三档禁区不可清理）；切窗或截屏时单核瞬时波动属正常", loadLbl: "系统负载", swapLbl: "虚拟内存 Swap", coresUnit: "{n} 核",
+      top4Title: "运行中应用 Top 4", manageAll: "管理全部 ›", topEmpty: "当前无高占用运行中第三方软件", quitBtn: "退出", restartBtn: "重启", refreshBtn: "轻刷",
+      targetsTitle: "清理项", targetsDesc: "第一档放默认安全轻刷服务，第二档软件可拖拽或用「···」调整分组",
+      resetTiers: "恢复默认分组", runBatchBtn: "轻刷已选 ({n} · {mb})",
+      tier1Badge: "第一档", tier1Desc: "一键轻刷（可批量执行 · 遵循「跳过确认」设置）", tier1Total: "已选 {n} 项 · {mb}",
+      tier2Badge: "第二档", tier2Desc: "手动单点减负（退出 / 重启 · 拖拽或「···」可加入第一档）",
+      tier2Meta: "共 {n} 项", tier2Folded: " · 已按 {th} MB 门槛折叠 {b} 项", showAllBelow: "展开门槛外 ({b})", hideBelow: "收起低占项",
+      tier2Empty: "当前没有符合门槛的运行中第三方软件",
+      ignoredToggle: "已忽略 {n} 项软件（点击展开恢复）", restoreDisplay: "恢复显示",
+      tier3Badge: "第三档", tier3Title: "系统绝对禁区（7 类硬锁 · 永不可操作）", expandView: "展开查看 ▾", collapseView: "收起 ▴",
+      tier3Note: "仅收录触碰会直接导致注销、全盘卡死重索引、网页白屏或中断后台任务的系统核心组件；独立网盘客户端已放宽至第二档供你按需操作。",
+      hardLocked: "硬锁定", lockBadge: "必确认", lockShort: "锁",
+      batchQuit: "批量: 退出 ▾", batchRestart: "批量: 重启 ▾",
+      tagDock: "轻闪 0.5 秒", tagGuard: "专属护栏", tagCustom: "自定义加入", tagConflict: "多副本冲突", idleAwaiting: "空闲 · 用时自动恢复", notRunningMsg: "该项当前未运行",
+      dynDesc: "运行中第三方软件 · 默认请求正常退出（可按需重开）", dynStatus: "已运行 {t}", dynStatusGeneric: "运行中",
+      menuMoveTier2: "移回第二档（手动单点）", menuMoveTier1: "加入第一档（一键轻刷）",
+      menuUnlock: "取消每次确认", menuLock: "锁定为每次必须确认", menuIgnore: "忽略此软件",
+      rescueTitle: "卡顿急救", rescueDesc: "局部界面假死时按需单点重置，每次均需弹窗确认", rescueAction: "单点修复",
+      rescueCalm: "小贴士：平时流畅无需操作此页；仅当访达无响应、菜单栏图标卡住或剪贴板失效时点对应卡片修复，每次均会弹窗确认。",
+      logsTitle: "操作记录", logsDesc: "按操作分类与日期范围快速检索并折叠浏览历史体检、轻刷、退出与急救记录", copyReport: "复制脱敏报告",
+      dateAll: "全部", dateToday: "今天", date7d: "近 7 天", date30d: "近 30 天",
+      searchPlaceholder: "搜索软件或关键词…", expandAll: "全部展开", collapseAll: "全部折叠",
+      logSummary: "共 {d} 天 · {c} 条记录", logSummaryFreed: " · 累计释放 {mb}", resetFilter: "重置筛选",
+      logsEmpty: "当前筛选条件下暂无操作记录", showAllLogs: "查看全部记录",
+      catAll: "全部", catBatch: "一键轻刷", catSingle: "单点操作", catRescue: "卡顿急救", catScan: "系统体检", catConfig: "分组与设置",
+      settingsTitle: "设置", settingsDesc: "外观语言、清理偏好、菜单栏常驻与隐私保护（「已忽略」留在清理项底部管理）",
+      secAppear: "外观与语言", setThemeTitle: "外观主题", setThemeSub: "选择跟随系统、石墨深色或晨雾浅色",
+      themeAuto: "跟随系统", themeDark: "石墨深色", themeLight: "晨雾浅色",
+      setLangTitle: "界面语言", setLangSub: "支持简体中文、繁體中文、English 与跟随系统", langAuto: "跟随系统",
+      secClean: "清理与确认", setSkipTitle: "跳过确认弹窗", setSkipSub: "开启后一键轻刷与普通软件直出执行；手动上锁软件及卡顿急救仍弹窗",
+      setThreshTitle: "软件显示门槛", setThreshSub: "仅展示内存达到门槛的运行中软件（50–500 MB），避免列表过长",
+      setDockTitle: "轻刷包含程序坞", setDockSub: "刷新时屏幕轻闪约 0.5 秒；录屏或演示前可关闭",
+      setRemTitle: "记住清理勾选", setRemSub: "下次打开时恢复第一档的勾选状态与自定义分组",
+      secWin: "窗口与常驻", setMenuBarTitle: "菜单栏常驻", setMenuBarSub: "关闭主窗后自动销毁界面并驻留顶部菜单栏，随时轻刷与急救",
+      setHideDockTitle: "隐藏程序坞图标", setHideDockSub: "仅开启菜单栏常驻后可用；开启后再次打开静默驻留菜单栏，不弹主窗",
+      setLaunchTitle: "开机自动启动", setLaunchSub: "通过 macOS 原生登录项服务随开机轻量启动", btnLoginItems: "打开登录项设置",
+      secPriv: "隐私与高级", setHideHostTitle: "隐去真实电脑名", setHideHostSub: "概览、战报卡与脱敏报告仅显示通用机型名，保护分享隐私",
+      advTitle: "高级与自动化（Raycast / 快捷指令）", advSafeTitle: "预选安全轻刷项", advSafeSub: "直达对应面板，仍遵守确认流程", advFinderTitle: "定位访达急救卡", copyBtn: "复制",
+      secAbout: "关于 ReSilky", aboutSub: "内置 {n} 条签名规则 · 日常本地运行，仅手动检查更新时连接发布页",
+      checkUpdate: "检查更新", checkingUpdate: "检查中…", aboutLicTitle: "开源协议与版权", aboutLicSub: "核心源码 GPL-3.0-only · 规则目录 MIT · Copyright © 2026 imFei (@isfhy)",
+      posterTitle: "ReSilky 运行记录摘要", posterSubSuffix: " · 已隐私脱敏", posterLinePre: "已连续 ", posterLineMid: " 未重启", posterLinePost: "持续运行中",
+      posterGuardLbl: "系统禁区", posterGuardVal: "7 类锁定", posterCopyBtn: "复制运行摘要文本", doneBtn: "完成",
+      updLatestTitle: "当前已是最新版本", updNewTitle: "发现新版本 v{v}", updErrTitle: "暂无法连接发布页", updNotPubTitle: "尚未发布公开版本",
+      updLatestDesc: "ReSilky v{v} 已是 GitHub Releases 最新稳定版本。",
+      updNewDesc: "ReSilky v{v} 已发布，可前往 GitHub Releases 获取新版。",
+      updNotPubDesc: "公开仓库尚未发布首个 GitHub Release（当前为本地候选构建 v{v}）。",
+      updErrDesc: "检查失败（{err}），你可稍后重试或手动访问 Releases。",
+      updCurrLbl: "当前安装版本", updLatestLbl: "发布通道状态", updSynced: "v{v} · 已同步", updAvail: "v{v} 可更新", updOffline: "离线 / 未连接", updPending: "待首个发布",
+      updNoteDefault: "说明：日常操作在本地完成，仅在你主动点击「检查更新」时请求 GitHub Releases 元数据。",
+      closeBtn: "关闭", knowBtn: "知道了", gotoRelease: "前往发布页下载",
+      frReopen: "重新打开", frLocate: "在访达中定位", frDetail: "操作记录",
+      doneBatchTitle: "轻刷完成", doneBatchPartial: "轻刷部分完成", doneQuitTitle: "已请求退出", doneRestartTitle: "已重启完成", doneRescueTitle: "急救已执行",
+      doneSkipTitle: "本次已跳过（未执行）", doneFailTitle: "操作未确认完成",
+      bannerFreed: "实测内存下降 {mb} · 已自动更新列表", bannerGain: "重开后内存变化 +{mb} · 已自动更新列表", bannerNoComp: "{c} 项已处理 · 无可比较变化",
+      bannerPartial: "{c} 项已完成，{s} 项跳过，{f} 项未确认",
+      logTierTitle: "调整第一档分组", logTierIn: "将 {name} 加入第一档一键轻刷", logTierInLocked: "将 {name} 加入第一档（已默认开启必确认锁）", logTierOut: "将 {name} 移回第二档手动单点",
+      logResetTitle: "恢复默认分组", logResetSub: "第一档恢复默认内置安全服务，自定义归属已重置",
+      clueCLI: "后台 CLI 高占用：{name}（PID {p}，已运行 {v1}m，CPU {v2}%）",
+      clueIndex: "{name} 正在后台索引或分析（CPU {v1}%），建议等待自动完成",
+      clueSwap: "Swap 占用较高（{v1}%），受保护核心组件合计 {v2} MiB",
+      clueWS: "WindowServer 合成负载较高（{v1}%）",
+      toastMoved1: "已将 {name} 移入第一档一键轻刷", toastMoved1AutoLock: "已将 {name} 加入第一档，并默认开启「必确认」保护（可在 ··· 中取消）", toastMoved2: "已将 {name} 移回第二档手动单点",
+      toastLocked: "已为 {name} 开启防手滑必确认", toastUnlocked: "已解除 {name} 的必确认锁定",
+      toastIgnored: "已忽略 {name}，可在第二档底部恢复", toastResetTiers: "已恢复出厂默认分组",
+      toastRescan: "已完成实时体检", toastThreshClamp: "软件显示门槛范围为 50–500 MB，已自动调整为 {v} MB",
+      timesUnit: "{n} 次", daysHours: "{d}天 {h}小时", hoursOnly: "{h}小时"
+    },
+    "zh-Hant": {
+      tagline: "輕整理，讓 Mac 更絲滑",
+      navOverview: "概覽", navTargets: "清理項", navRescue: "卡頓急救", navLogs: "操作記錄", navSettings: "設定",
+      unavailMsg: "系統核心指標取樣失敗，目前暫停執行。", retryAvail: "重試取樣",
+      uptimeLbl: "連續執行", guardLink: "7 項系統禁區 ›", eyeTitle: "暫時查看真實電腦名稱（15 秒後自動隱藏）", eyeShown: "已暫時顯示真實電腦名稱（15 秒後自動隱藏）",
+      heroReady: "上次檢查 {time} · 預設僅輕整理安全背景服務", heroReadyNoTime: "檢查就緒 · 預設僅輕整理安全背景服務",
+      heroPaused: "指標取樣失敗，已暫停執行", heroRunning: "正在複核進程身分並執行…",
+      heroTitlePrefix: "一鍵佇列可輕整理", chipSafe: "第一檔已選 · {n} 項 {mb}", chipManual: "執行中可單點 · {n} 項 {mb}",
+      btnHero: "一鍵輕整理 ({n} 項 · {mb})", btnHeroAllClear: "目前未選執行項", rescan: "重新體檢", arrangeTargets: "編排清理項 ›",
+      rcTitle: "運行與症狀速查", btnPoster: "運行摘要", rcUptimeTitle: "連續未重啟", rcLastDeltaTitle: "上次實測變化",
+      rcCountSub: "已輕整理 {n} 次", noMeasuredYet: "暫無實測", noComparableShort: "無可比較", measuredFormulaSub: "實測後值 - 前值", measuredTimeSub: "{time} 實測",
+      symptomSecTitle: "常見卡頓症狀速查（點擊直達）", symLagTxt: "輸入法 / 預覽", symFinderTxt: "Finder 卡死", symMenuTxt: "選單 / 控制中心", symClipTxt: "剪貼簿失靈",
+      symLagToast: "已定位第一檔輸入法與預覽服務，可勾選後一鍵輕整理", rcCountLbl: "累計輕整理", rcSavedLbl: "上次實測變化",
+      teleTitle: "系統體檢與負載狀態", teleOk: "運行平穩", teleBusy: "負載略高", teleUnavail: "取樣異常", telePctLbl: "可用餘量",
+      ramUnified: "{gb} GB 統一記憶體", ramPhysical: "{gb} GB 記憶體",
+      wsLbl: "畫面合成", wsTip: "WindowServer 桌面合成核心（第三檔禁區不可清理）；切窗或截圖時單核瞬時波動屬正常", loadLbl: "系統負載", swapLbl: "虛擬記憶體 Swap", coresUnit: "{n} 核心",
+      top4Title: "執行中應用 Top 4", manageAll: "管理全部 ›", topEmpty: "目前無高佔用執行中第三方軟體", quitBtn: "結束", restartBtn: "重啟", refreshBtn: "輕整理",
+      targetsTitle: "清理項", targetsDesc: "第一檔放預設安全輕整理服務，第二檔軟體可拖曳或用「···」調整分組",
+      resetTiers: "恢復預設分組", runBatchBtn: "輕整理已選 ({n} · {mb})",
+      tier1Badge: "第一檔", tier1Desc: "一鍵輕整理（可批次執行 · 遵循「略過確認」設定）", tier1Total: "已選 {n} 項 · {mb}",
+      tier2Badge: "第二檔", tier2Desc: "手動單點減負（結束 / 重啟 · 拖曳或「···」可加入第一檔）",
+      tier2Meta: "共 {n} 項", tier2Folded: " · 已依 {th} MB 門檻折疊 {b} 項", showAllBelow: "展開門檻外 ({b})", hideBelow: "收起低佔項",
+      tier2Empty: "目前沒有符合門檻的執行中第三方軟體",
+      ignoredToggle: "已忽略 {n} 項軟體（點擊展開恢復）", restoreDisplay: "恢復顯示",
+      tier3Badge: "第三檔", tier3Title: "系統絕對禁區（7 類硬鎖 · 永不可操作）", expandView: "展開查看 ▾", collapseView: "收起 ▴",
+      tier3Note: "僅收錄觸碰會直接導致登出、全碟卡死重索引、網頁白屏或中斷背景任務的系統核心元件；獨立網碟用戶端已放寬至第二檔供你按需操作。",
+      hardLocked: "硬鎖定", lockBadge: "必確認", lockShort: "鎖",
+      batchQuit: "批次: 結束 ▾", batchRestart: "批次: 重啟 ▾",
+      tagDock: "輕閃 0.5 秒", tagGuard: "專屬護欄", tagCustom: "自訂加入", tagConflict: "多副本衝突", idleAwaiting: "閒置 · 用時自動恢復", notRunningMsg: "該項目前未執行",
+      dynDesc: "執行中第三方軟體 · 預設請求正常結束（可按需重開）", dynStatus: "已執行 {t}", dynStatusGeneric: "執行中",
+      menuMoveTier2: "移回第二檔（手動單點）", menuMoveTier1: "加入第一檔（一鍵輕整理）",
+      menuUnlock: "取消每次確認", menuLock: "鎖定為每次必須確認", menuIgnore: "忽略此軟體",
+      rescueTitle: "卡頓急救", rescueDesc: "局部介面假死時按需單點重設，每次均需彈窗確認", rescueAction: "單點修復",
+      rescueCalm: "小提示：平時流暢無需操作此頁；僅當 Finder 無回應、選單列圖示卡住或剪貼簿失效時點對應卡片修復，每次均會彈窗確認。",
+      logsTitle: "操作記錄", logsDesc: "依操作分類與日期範圍快速檢索並折疊瀏覽歷史體檢、輕整理、結束與急救記錄", copyReport: "複製脫敏報告",
+      dateAll: "全部", dateToday: "今天", date7d: "近 7 天", date30d: "近 30 天",
+      searchPlaceholder: "搜尋軟體或關鍵字…", expandAll: "全部展開", collapseAll: "全部折疊",
+      logSummary: "共 {d} 天 · {c} 條記錄", logSummaryFreed: " · 累計釋放 {mb}", resetFilter: "重設篩選",
+      logsEmpty: "目前篩選條件下暫無操作記錄", showAllLogs: "查看全部記錄",
+      catAll: "全部", catBatch: "一鍵輕整理", catSingle: "單點操作", catRescue: "卡頓急救", catScan: "系統體檢", catConfig: "分組與設定",
+      settingsTitle: "設定", settingsDesc: "外觀語言、清理偏好、選單列常駐與隱私保護（「已忽略」留在清理項底部管理）",
+      secAppear: "外觀與語言", setThemeTitle: "外觀主題", setThemeSub: "選擇跟隨系統、石墨深色或晨霧淺色",
+      themeAuto: "跟隨系統", themeDark: "石墨深色", themeLight: "晨霧淺色",
+      setLangTitle: "介面語言", setLangSub: "支援簡體中文、繁體中文、English 與跟隨系統", langAuto: "跟隨系統",
+      secClean: "清理與確認", setSkipTitle: "略過確認彈窗", setSkipSub: "開啟後一鍵輕整理與一般軟體直出執行；手動上鎖軟體及卡頓急救仍彈窗",
+      setThreshTitle: "軟體顯示門檻", setThreshSub: "僅顯示記憶體達到門檻的執行中軟體（50–500 MB），避免列表過長",
+      setDockTitle: "輕整理包含 Dock", setDockSub: "重新整理時螢幕輕閃約 0.5 秒；錄影或簡報前可關閉",
+      setRemTitle: "記住清理勾選", setRemSub: "下次開啟時恢復第一檔的勾選狀態與自訂分組",
+      secWin: "視窗與常駐", setMenuBarTitle: "選單列常駐", setMenuBarSub: "關閉主視窗後自動銷毀介面並駐留頂部選單列，隨時輕整理與急救",
+      setHideDockTitle: "隱藏 Dock 圖示", setHideDockSub: "僅開啟選單列常駐後可用；開啟後再次開啟靜默駐留選單列，不彈主視窗",
+      setLaunchTitle: "開機自動啟動", setLaunchSub: "透過 macOS 原生登入項目服務隨開機輕量啟動", btnLoginItems: "開啟登入項目設定",
+      secPriv: "隱私與進階", setHideHostTitle: "隱去真實電腦名稱", setHideHostSub: "概覽、戰報卡與脫敏報告僅顯示通用機型名稱，保護分享隱私",
+      advTitle: "進階與自動化（Raycast / 捷徑）", advSafeTitle: "預選安全輕整理項", advSafeSub: "直達對應面板，仍遵守確認流程", advFinderTitle: "定位 Finder 急救卡", copyBtn: "複製",
+      secAbout: "關於 ReSilky", aboutSub: "內建 {n} 條簽章規則 · 日常本地運行，僅手動檢查更新時連線發佈頁",
+      checkUpdate: "檢查更新", checkingUpdate: "檢查中…", aboutLicTitle: "開源協議與版權", aboutLicSub: "核心原始碼 GPL-3.0-only · 規則目錄 MIT · Copyright © 2026 imFei (@isfhy)",
+      posterTitle: "ReSilky 運行記錄摘要", posterSubSuffix: " · 已隱私脫敏", posterLinePre: "已連續 ", posterLineMid: " 未重啟", posterLinePost: "持續運行中",
+      posterGuardLbl: "系統禁區", posterGuardVal: "7 類鎖定", posterCopyBtn: "複製運行摘要文字", doneBtn: "完成",
+      updLatestTitle: "目前已是最新版本", updNewTitle: "發現新版本 v{v}", updErrTitle: "暫無法連線發佈頁", updNotPubTitle: "尚未發佈公開版本",
+      updLatestDesc: "ReSilky v{v} 已是 GitHub Releases 最新穩定版本。",
+      updNewDesc: "ReSilky v{v} 已發佈，可前往 GitHub Releases 取得新版。",
+      updNotPubDesc: "公開倉庫尚未發佈首個 GitHub Release（目前為本地候選建置 v{v}）。",
+      updErrDesc: "檢查失敗（{err}），你可稍後重試或手動造訪 Releases。",
+      updCurrLbl: "目前安裝版本", updLatestLbl: "發佈通道狀態", updSynced: "v{v} · 已同步", updAvail: "v{v} 可更新", updOffline: "離線 / 未連線", updPending: "待首個發佈",
+      updNoteDefault: "說明：日常操作在本地完成，僅在你主動點擊「檢查更新」時請求 GitHub Releases 中繼資料。",
+      closeBtn: "關閉", knowBtn: "知道了", gotoRelease: "前往發佈頁下載",
+      frReopen: "重新開啟", frLocate: "在 Finder 中定位", frDetail: "操作記錄",
+      doneBatchTitle: "輕整理完成", doneBatchPartial: "輕整理部分完成", doneQuitTitle: "已請求結束", doneRestartTitle: "已重啟完成", doneRescueTitle: "急救已執行",
+      doneSkipTitle: "本次已略過（未執行）", doneFailTitle: "操作未確認完成",
+      bannerFreed: "實測記憶體下降 {mb} · 已自動更新列表", bannerGain: "重開後記憶體變化 +{mb} · 已自動更新列表", bannerNoComp: "{c} 項已處理 · 無可比較變化",
+      bannerPartial: "{c} 項已完成，{s} 項略過，{f} 項未確認",
+      logTierTitle: "調整第一檔分組", logTierIn: "將 {name} 加入第一檔一鍵輕整理", logTierInLocked: "將 {name} 加入第一檔（已預設開啟必確認鎖）", logTierOut: "將 {name} 移回第二檔手動單點",
+      logResetTitle: "恢復預設分組", logResetSub: "第一檔恢復預設內建安全服務，自訂歸屬已重設",
+      clueCLI: "背景 CLI 高佔用：{name}（PID {p}，已執行 {v1}m，CPU {v2}%）",
+      clueIndex: "{name} 正在背景索引或分析（CPU {v1}%），建議等待自動完成",
+      clueSwap: "Swap 佔用較高（{v1}%），受保護核心元件合計 {v2} MiB",
+      clueWS: "WindowServer 合成負載較高（{v1}%）",
+      toastMoved1: "已將 {name} 移入第一檔一鍵輕整理", toastMoved1AutoLock: "已將 {name} 加入第一檔，並預設開啟「必確認」保護（可在 ··· 中取消）", toastMoved2: "已將 {name} 移回第二檔手動單點",
+      toastLocked: "已為 {name} 開啟防誤觸必確認", toastUnlocked: "已解除 {name} 的必確認鎖定",
+      toastIgnored: "已忽略 {name}，可在第二檔底部恢復", toastResetTiers: "已恢復出廠預設分組",
+      toastRescan: "已完成即時體檢", toastThreshClamp: "軟體顯示門檻範圍為 50–500 MB，已自動調整為 {v} MB",
+      timesUnit: "{n} 次", daysHours: "{d}天 {h}小時", hoursOnly: "{h}小時"
+    },
+    "en": {
+      tagline: "Light refresh for a silky Mac",
+      navOverview: "Overview", navTargets: "Targets", navRescue: "Rescue", navLogs: "Activity", navSettings: "Settings",
+      unavailMsg: "System metrics collection failed; actions are paused.", retryAvail: "Retry",
+      uptimeLbl: "Uptime", guardLink: "7 Protected Services ›", eyeTitle: "Temporarily reveal hostname (15s)", eyeShown: "Real hostname shown for 15 seconds",
+      heroReady: "Checked {time} · Safe background services only", heroReadyNoTime: "Ready · Safe background services only",
+      heroPaused: "Metrics unavailable; actions paused", heroRunning: "Verifying process identity & executing…",
+      heroTitlePrefix: "Ready to Refresh", chipSafe: "Tier 1 Selected · {n} ({mb})", chipManual: "Running Apps · {n} ({mb})",
+      btnHero: "Quick Refresh ({n} · {mb})", btnHeroAllClear: "No Active Selection", rescan: "Rescan", arrangeTargets: "Arrange ›",
+      rcTitle: "Status & Quick Fix", btnPoster: "Summary", rcUptimeTitle: "Since Last Reboot", rcLastDeltaTitle: "Last Measured",
+      rcCountSub: "{n} refreshes", noMeasuredYet: "No data", noComparableShort: "N/A", measuredFormulaSub: "After - Before RSS", measuredTimeSub: "At {time}",
+      symptomSecTitle: "Symptom Quick Jump", symLagTxt: "Input / Preview", symFinderTxt: "Finder Frozen", symMenuTxt: "Menu Bar", symClipTxt: "Clipboard",
+      symLagToast: "Highlighted Tier 1 input & QuickLook services", rcCountLbl: "Refreshes", rcSavedLbl: "Last Measured",
+      teleTitle: "Health & Load Status", teleOk: "Smooth", teleBusy: "Elevated", teleUnavail: "Unavailable", telePctLbl: "Free RAM",
+      ramUnified: "{gb} GB Unified", ramPhysical: "{gb} GB Memory",
+      wsLbl: "Compositor", wsTip: "WindowServer compositor (Tier 3 protected); brief single-core spikes are normal", loadLbl: "System Load", swapLbl: "Swap Memory", coresUnit: "{n} cores",
+      top4Title: "Top 4 Running Apps", manageAll: "Manage All ›", topEmpty: "No heavy third-party apps running", quitBtn: "Quit", restartBtn: "Restart", refreshBtn: "Refresh",
+      targetsTitle: "Targets", targetsDesc: "Tier 1 holds safe services; drag or use ··· to organize Tier 2 apps",
+      resetTiers: "Reset Tiers", runBatchBtn: "Refresh ({n} · {mb})",
+      tier1Badge: "Tier 1", tier1Desc: "One-Click Batch (follows Skip Confirm setting)", tier1Total: "{n} selected · {mb}",
+      tier2Badge: "Tier 2", tier2Desc: "Manual Single Action (Quit / Restart · drag or ··· to promote)",
+      tier2Meta: "{n} apps", tier2Folded: " · {b} hidden (<{th} MB)", showAllBelow: "Show All (+{b})", hideBelow: "Hide Small",
+      tier2Empty: "No running apps meet the current threshold",
+      ignoredToggle: "{n} ignored apps (click to restore)", restoreDisplay: "Restore",
+      tier3Badge: "Tier 3", tier3Title: "Protected System Services (7 locks · never touched)", expandView: "Show ▾", collapseView: "Hide ▴",
+      tier3Note: "Strictly protects critical system daemons whose termination causes logout, re-indexing, or blank webviews. Standalone cloud clients are unlocked in Tier 2.",
+      hardLocked: "Locked", lockBadge: "Confirm", lockShort: "Lock",
+      batchQuit: "Batch: Quit ▾", batchRestart: "Batch: Restart ▾",
+      tagDock: "0.5s Flash", tagGuard: "Safety Guard", tagCustom: "Custom", tagConflict: "Multi-Copy Conflict", idleAwaiting: "Idle · Auto-respawns", notRunningMsg: "Target is currently idle",
+      dynDesc: "Running third-party app · Requests normal quit (optional reopen)", dynStatus: "Up {t}", dynStatusGeneric: "Running",
+      menuMoveTier2: "Move back to Tier 2", menuMoveTier1: "Add to Tier 1 (Batch)",
+      menuUnlock: "Remove Always-Confirm Lock", menuLock: "Always Confirm Before Action", menuIgnore: "Ignore This App",
+      rescueTitle: "Quick Rescue", rescueDesc: "Fixes frozen macOS UI elements with explicit confirmation", rescueAction: "Reset Now",
+      rescueCalm: "Tip: No need to touch these during normal use. Only reset when Finder, Control Center, Menu Bar, or Pasteboard stalls.",
+      logsTitle: "Activity Logs", logsDesc: "Filter by category, date range, or keyword across scans, refreshes, quits, and rescues", copyReport: "Copy Report",
+      dateAll: "All", dateToday: "Today", date7d: "7d", date30d: "30d",
+      searchPlaceholder: "Search app or keyword…", expandAll: "Expand All", collapseAll: "Collapse All",
+      logSummary: "{d} days · {c} entries", logSummaryFreed: " · Freed {mb}", resetFilter: "Reset",
+      logsEmpty: "No matching activity logs", showAllLogs: "Show All Logs",
+      catAll: "All", catBatch: "Batch", catSingle: "Single", catRescue: "Rescue", catScan: "Scan", catConfig: "Config",
+      settingsTitle: "Settings", settingsDesc: "Appearance, cleaning preferences, menu bar residency, and privacy",
+      secAppear: "Appearance & Language", setThemeTitle: "Theme", setThemeSub: "Follow system, Graphite Dark, or Mist Light",
+      themeAuto: "System", themeDark: "Graphite Dark", themeLight: "Mist Light",
+      setLangTitle: "Language", setLangSub: "Simplified Chinese, Traditional Chinese, English, or System", langAuto: "System",
+      secClean: "Cleaning & Confirmation", setSkipTitle: "Skip Confirm Dialog", setSkipSub: "Run Tier 1 & unlocked apps directly; locked apps & Rescue always confirm",
+      setThreshTitle: "App Size Threshold", setThreshSub: "Hide third-party apps using less than threshold (50–500 MB)",
+      setDockTitle: "Include Dock in Batch", setDockSub: "Briefly flashes screen ~0.5s; disable before recording or presenting",
+      setRemTitle: "Remember Selection", setRemSub: "Restore Tier 1 checkboxes and custom layout on next launch",
+      secWin: "Window & Residency", setMenuBarTitle: "Menu Bar Residency", setMenuBarSub: "Destroy WebView on close and stay lightweight in Menu Bar",
+      setHideDockTitle: "Hide Dock Icon", setHideDockSub: "Requires Menu Bar Residency; launches silently to Menu Bar without opening main window",
+      setLaunchTitle: "Launch at Login", setLaunchSub: "Lightweight startup via native macOS Login Items", btnLoginItems: "Login Items…",
+      secPriv: "Privacy & Automation", setHideHostTitle: "Hide Real Hostname", setHideHostSub: "Show generic Mac model name in Overview, Share Card, and Reports",
+      advTitle: "Automation (Raycast / Shortcuts)", advSafeTitle: "Prepare Safe Refresh", advSafeSub: "Opens window & preselects Tier 1; still confirms", advFinderTitle: "Focus Finder Rescue", copyBtn: "Copy",
+      secAbout: "About ReSilky", aboutSub: "{n} signed rules · Local-first; contacts GitHub only when checking updates",
+      checkUpdate: "Check Updates", checkingUpdate: "Checking…", aboutLicTitle: "License & Copyright", aboutLicSub: "Core: GPL-3.0-only · Rules: MIT · Copyright © 2026 imFei (@isfhy)",
+      posterTitle: "ReSilky Uptime Summary", posterSubSuffix: " · Privacy Sanitized", posterLinePre: "Running ", posterLineMid: " without reboot", posterLinePost: "Continuous session",
+      posterGuardLbl: "Protected", posterGuardVal: "7 Locked", posterCopyBtn: "Copy Summary Text", doneBtn: "Done",
+      updLatestTitle: "You're Up to Date", updNewTitle: "New Version v{v} Available", updErrTitle: "Could Not Reach GitHub", updNotPubTitle: "Not Published Yet",
+      updLatestDesc: "ReSilky v{v} is the latest stable release.",
+      updNewDesc: "ReSilky v{v} is now available on GitHub Releases.",
+      updNotPubDesc: "No public GitHub Release has been published yet (local candidate v{v}).",
+      updErrDesc: "Check failed ({err}). Please try again later.",
+      updCurrLbl: "Installed Version", updLatestLbl: "Release Status", updSynced: "v{v} · Current", updAvail: "v{v} Available", updOffline: "Offline", updPending: "Unpublished",
+      updNoteDefault: "Note: Daily operations stay offline and only contact GitHub Releases when you click Check Updates.",
+      closeBtn: "Close", knowBtn: "OK", gotoRelease: "Open Releases",
+      frReopen: "Reopen", frLocate: "Reveal in Finder", frDetail: "Activity",
+      doneBatchTitle: "Refresh Complete", doneBatchPartial: "Refresh Partial", doneQuitTitle: "Quit Requested", doneRestartTitle: "Restart Complete", doneRescueTitle: "Rescue Executed",
+      doneSkipTitle: "Skipped (No Action)", doneFailTitle: "Action Unconfirmed",
+      bannerFreed: "Measured RSS -{mb} · List refreshed", bannerGain: "Post-reopen RSS +{mb} · List refreshed", bannerNoComp: "{c} processed · No comparable RSS",
+      bannerPartial: "{c} done, {s} skipped, {f} unconfirmed",
+      logTierTitle: "Tier Group Updated", logTierIn: "Moved {name} into Tier 1 batch", logTierInLocked: "Moved {name} to Tier 1 (always-confirm lock enabled)", logTierOut: "Moved {name} back to Tier 2",
+      logResetTitle: "Tiers Reset", logResetSub: "Restored default Tier 1 services and cleared custom layout",
+      clueCLI: "High-CPU CLI: {name} (PID {p}, {v1}m, {v2}% CPU)",
+      clueIndex: "{name} indexing or media analysis active ({v1}% CPU)",
+      clueSwap: "Swap usage elevated ({v1}%); protected services total {v2} MiB",
+      clueWS: "WindowServer compositor load elevated ({v1}%)",
+      toastMoved1: "Added {name} to Tier 1 batch", toastMoved1AutoLock: "Added {name} to Tier 1 with Always-Confirm lock enabled (unlock via ···)", toastMoved2: "Moved {name} back to Tier 2",
+      toastLocked: "Enabled always-confirm lock for {name}", toastUnlocked: "Removed confirm lock for {name}",
+      toastIgnored: "Ignored {name}; restore from Tier 2 bottom drawer", toastResetTiers: "Restored default tier groups",
+      toastRescan: "Live scan complete", toastThreshClamp: "Threshold range is 50–500 MB; adjusted to {v} MB",
+      timesUnit: "{n}", daysHours: "{d}d {h}h", hoursOnly: "{h}h"
+    }
+  };
+
+  var SYS_GLYPHS = {
+    quicklook: [["path", "M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"], ["circle", 12, 12, 2.8]],
+    applespell: [["path", "M7 16l5-12 5 12M8.8 12.2h6.4"], ["path", "M5 19.8l2.3-1.4 2.4 1.4 2.3-1.4 2.3 1.4 2.4-1.4 2.3 1.4"]],
+    notification_center: [["path", "M7 16v-4.5a5 5 0 0 1 10 0V16l2 2.5H5L7 16z"], ["path", "M10 20.5a2 2 0 0 0 4 0"]],
+    sogou_input: [["rect", 3, 5.5, 18, 13, 2.5], ["path", "M7 10h2M11 10h2M15 10h2M8.5 14.5h7"]],
+    apple_scim: [["rect", 3, 5.5, 18, 13, 2.5], ["path", "M7 10h2M11 10h2M15 10h2M8.5 14.5h7"]],
+    dock: [["rect", 3, 14.5, 18, 5, 2], ["rect", 6, 7.5, 3.2, 3.2, 0.9], ["rect", 10.4, 6.5, 3.2, 4.2, 0.9], ["rect", 14.8, 7.5, 3.2, 3.2, 0.9]],
+    finder: [["rect", 3.5, 3.5, 17, 17, 4], ["path", "M12.5 3.5c-1.1 3.6-1.2 7.2-.2 9.4h2.2"], ["path", "M8.5 9v2.2M15.8 9v2.2M8.2 15.8c2.2 1.6 5.4 1.6 7.6 0"]],
+    control_center: [["rect", 4, 5.5, 16, 5.2, 2.6], ["circle", 15.4, 8.1, 1.5], ["rect", 4, 13.3, 16, 5.2, 2.6], ["circle", 8.6, 15.9, 1.5]],
+    system_ui_server: [["rect", 3.5, 5.5, 17, 4.8, 1.5], ["path", "M6.5 7.9h.01M9.5 7.9h.01M14.5 7.9h3"], ["rect", 3.5, 13.5, 17, 5, 1.5]],
+    pboard: [["rect", 6, 6, 12, 14, 2.2], ["rect", 9, 3.5, 6, 3.5, 1.2], ["path", "M9.5 12h5M9.5 15.5h3.5"]]
+  };
+
+  var FORBIDDEN_DEFS = [
+    { id: "windowserver", name: "WindowServer", reason_zh: "显示合成核心，重启会直接注销当前登录会话", reason_ht: "顯示合成核心，重啟會直接登出目前登入工作階段", reason_en: "Display compositor; restarting logs out session" },
+    { id: "loginwindow", name: "loginwindow", reason_zh: "系统图形登录会话守护进程", reason_ht: "系統圖形登入工作階段守護進程", reason_en: "Graphical login session daemon" },
+    { id: "mds_stores", name: "Spotlight 索引 (mds_stores)", reason_zh: "终止会触发全盘重索引导致持续发热卡顿", reason_ht: "終止會觸發全碟重索引導致持續發熱卡頓", reason_en: "Stopping triggers full disk re-indexing" },
+    { id: "fileprovider", name: "iCloud / File Provider 核心", reason_zh: "cloudd / bird / fileproviderd 系统云盘挂载总线", reason_ht: "cloudd / bird / fileproviderd 系統雲碟掛載匯流排", reason_en: "System iCloud & FileProvider sync bus" },
+    { id: "synology_ext", name: "群晖访达扩展", reason_zh: "FinderHelper / SynologyDriveFileProvider 绝不触碰", reason_ht: "FinderHelper / SynologyDriveFileProvider 絕不觸碰", reason_en: "Synology Finder extensions stay isolated" },
+    { id: "webkit", name: "WebKit 网页引擎", reason_zh: "保护各应用内嵌网页与编辑草稿不白屏", reason_ht: "保護各應用內嵌網頁與編輯草稿不白屏", reason_en: "Prevents blank embedded webviews" },
+    { id: "cli_agents", name: "后台 AI CLI 守护", reason_zh: "agy / codex / claude 无窗后台任务永不中断", reason_ht: "agy / codex / claude 無窗背景任務永不中斷", reason_en: "Headless AI CLI tasks stay untouched" }
+  ];
+
+  var state = {
+    payload: null,
+    preferences: {
+      themeMode: "auto", resolvedTheme: "dark", languageMode: "auto", resolvedLanguage: "zh-Hans",
+      hideRealHostnameByDefault: true, rememberSelection: true, includeDockInDefaultSafe: true,
+      skipConfirm: false, dynamicThresholdMB: 50, ignoredBundleIDs: [], hasSavedSelection: false, savedSelectedTargetIDs: [],
+      tier1CustomKeys: [], tier1ExcludedBuiltinIDs: [], tier1BatchActions: {}, lockedTargetKeys: [], autoLockedOnceKeys: [],
+      menuBarResidencyEnabled: true, hideDockIcon: false, launchAtLoginEnabled: false, launchAtLoginStatus: "notRegistered"
+    },
+    ledger: { refreshCount: 0, totalSavedMiB: 0, lastMeasuredHasResult: false, lastMeasuredComparable: false, entries: [] },
+    activeTab: "overview",
+    selected: new Set(),
+    selectionInitialized: false,
+    showBelowThreshold: false,
+    inlineIgnoredOpen: false,
+    forbiddenOpen: false,
+    advOpen: false,
+    openMoreId: null,
+    draggedId: null,
+    isRunning: false,
+    pendingScanToast: false,
+    updateCheckTimer: null,
+    lastFocusEl: null,
+    hostnameRevealed: false,
+    revealedHostName: null,
+    bannerTimer: null,
+    toastTimer: null,
+    logCatFilter: "all",
+    logDateRange: "all",
+    logSearchQuery: "",
+    logExpandedDates: {},
+    lastUpdateResult: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function ce(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function cb(cls, txt, fn) { var b = ce("button", cls, txt); b.type = "button"; if (fn) b.onclick = fn; return b; }
+
+  function postToNative(msg) {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge) {
+      window.webkit.messageHandlers.bridge.postMessage(msg);
+    }
+  }
+
+  function lang() {
+    var l = state.preferences && state.preferences.resolvedLanguage;
+    return I18N[l] ? l : "zh-Hans";
+  }
+
+  function t(key, vars) {
+    var dict = I18N[lang()] || I18N["zh-Hans"];
+    var str = dict[key] || I18N["zh-Hans"][key] || key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        str = str.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return str;
+  }
+
+  function fmtMB(mb) {
+    if (!mb || mb <= 0) return "0 MB";
+    if (mb >= 1024) return (mb / 1024).toFixed(2) + " GB";
+    return Math.round(mb) + " MB";
+  }
+
+  function fmtUptime(sec) {
+    var s = Math.max(0, sec || 0);
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    if (d > 0) return t("daysHours", { d: d, h: h });
+    return t("hoursOnly", { h: h });
+  }
+
+  function fmtElapsedShort(sec) {
+    if (!sec || sec < 60) return "";
+    var d = Math.floor(sec / 86400);
+    var h = Math.floor((sec % 86400) / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var l = lang();
+    var dU = l === "en" ? "d " : " 天 ";
+    var hU = l === "en" ? "h" : (l === "zh-Hant" ? " 小時" : " 小时");
+    var mU = l === "en" ? "m" : (l === "zh-Hant" ? " 分鐘" : " 分钟");
+    if (d > 0) return d + dU + h + hU;
+    if (h > 0) return h + hU;
+    return m + mU;
+  }
+
+  function showToast(txt) {
+    var el = $("miniToast");
+    el.textContent = txt;
+    el.classList.add("show");
+    var sr = $("srAnnouncer");
+    if (sr) sr.textContent = txt;
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  function currentSnapshot() {
+    return state.payload && state.payload.snapshot ? state.payload.snapshot : null;
+  }
+
+  function targetKey(item) {
+    if (item.hasMultiCopyConflict) return item.id;
+    return (item.bundleIdentifier && item.bundleIdentifier.length > 0) ? item.bundleIdentifier : item.id;
+  }
+
+  function targetI18n(item) {
+    var l = lang();
+    var entry = (l === "zh-Hant" && item.i18nZhHant) ? item.i18nZhHant : ((l === "en" && item.i18nEn) ? item.i18nEn : item.i18nZh);
+    if (item.sourceKind === "dynamicApp" && (!entry.subtitle || entry.subtitle.length === 0)) {
+      return { name: entry.name, subtitle: t("dynDesc"), impactNote: "" };
+    }
+    return entry;
+  }
+
+  function isIgnored(item) {
+    var k = targetKey(item);
+    return (state.preferences.ignoredBundleIDs || []).indexOf(k) >= 0;
+  }
+
+  function isLocked(item) {
+    var k = targetKey(item);
+    return (state.preferences.lockedTargetKeys || []).indexOf(k) >= 0;
+  }
+
+  function isInTier1(item) {
+    if (item.tier === "repair" || item.hasMultiCopyConflict) return false;
+    if (item.tier === "safe") {
+      return (state.preferences.tier1ExcludedBuiltinIDs || []).indexOf(item.id) < 0;
+    }
+    return (state.preferences.tier1CustomKeys || []).indexOf(targetKey(item)) >= 0;
+  }
+
+  function getBatchAction(item) {
+    if (item.tier === "safe") return "refresh";
+    var k = targetKey(item);
+    var map = state.preferences.tier1BatchActions || {};
+    return map[k] === "restart" ? "restart" : "quit";
+  }
+
+  function makeSysGlyphEl(id, sm) {
+    var span = ce("span");
+    span.className = "sys-glyph-badge" + (sm ? " sm" : "");
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.85");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    var cmds = SYS_GLYPHS[id] || SYS_GLYPHS.quicklook;
+    cmds.forEach(function (c) {
+      if (c[0] === "path") {
+        var p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", c[1]);
+        svg.appendChild(p);
+      } else if (c[0] === "rect") {
+        var r = document.createElementNS(SVG_NS, "rect");
+        r.setAttribute("x", String(c[1])); r.setAttribute("y", String(c[2]));
+        r.setAttribute("width", String(c[3])); r.setAttribute("height", String(c[4]));
+        r.setAttribute("rx", String(c[5]));
+        svg.appendChild(r);
+      } else if (c[0] === "circle") {
+        var cr = document.createElementNS(SVG_NS, "circle");
+        cr.setAttribute("cx", String(c[1])); cr.setAttribute("cy", String(c[2])); cr.setAttribute("r", String(c[3]));
+        svg.appendChild(cr);
+      }
+    });
+    span.appendChild(svg);
+    return span;
+  }
+
+  function makeAppBadge(item, sm) {
+    if (SYS_GLYPHS[item.id]) {
+      return makeSysGlyphEl(item.id, sm);
+    }
+    if (item.iconDataURI) {
+      var img = ce("img");
+      img.className = "app-icon-img" + (sm ? " sm" : "");
+      img.src = item.iconDataURI;
+      img.alt = "";
+      img.onerror = function () {
+        var fb = makeFallbackBadge(item, sm);
+        if (img.parentNode) img.parentNode.replaceChild(fb, img);
+      };
+      return img;
+    }
+    return makeFallbackBadge(item, sm);
+  }
+
+  function makeFallbackBadge(item, sm) {
+    var parts = (item.iconSpec || "app|neutral").split("|");
+    var tone = parts[1] || "neutral";
+    var mono = parts[2] || (targetI18n(item).name || "A").slice(0, 1).toUpperCase();
+    var span = ce("span");
+    span.className = "app-fallback-badge" + (sm ? " sm" : "") + " tone-" + tone;
+    span.textContent = mono;
+    return span;
+  }
+
+  function makeCheckSvg() {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", "12");
+    svg.setAttribute("height", "12");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "3");
+    var pl = document.createElementNS(SVG_NS, "polyline");
+    pl.setAttribute("points", "20 6 9 17 4 12");
+    svg.appendChild(pl);
+    return svg;
+  }
+
+  function initializeSelectionIfNeeded(snap) {
+    if (!snap || !snap.available || !snap.targets) return;
+    if (state.selectionInitialized) {
+      var validIDs = new Set(snap.targets.filter(function (x) {
+        return isInTier1(x) && x.running && !isIgnored(x) && !(x.id === "dock" && !state.preferences.includeDockInDefaultSafe);
+      }).map(function (x) { return x.id; }));
+      var kept = new Set();
+      state.selected.forEach(function (id) { if (validIDs.has(id)) kept.add(id); });
+      state.selected = kept;
+      return;
+    }
+    var next = new Set();
+    var useSaved = Boolean(state.preferences.rememberSelection && state.preferences.hasSavedSelection);
+    var saved = state.preferences.savedSelectedTargetIDs || [];
+    snap.targets.forEach(function (x) {
+      if (!isInTier1(x) || !x.running || isIgnored(x)) return;
+      if (x.id === "dock" && !state.preferences.includeDockInDefaultSafe) return;
+      if (useSaved) {
+        if (saved.indexOf(x.id) >= 0) next.add(x.id);
+      } else if (x.tier === "safe") {
+        next.add(x.id);
+      } else {
+        next.add(x.id);
+      }
+    });
+    state.selected = next;
+    state.selectionInitialized = true;
+  }
+
+  function saveSelectionIfRemembered() {
+    if (!state.preferences.rememberSelection) return;
+    updatePreferences({ hasSavedSelection: true, savedSelectedTargetIDs: Array.from(state.selected) });
+  }
+
+  function updatePreferences(updates) {
+    Object.keys(updates).forEach(function (k) {
+      state.preferences[k] = updates[k];
+    });
+    postToNative({ action: "updatePreferences", preferences: updates });
+    renderAll();
+  }
+
+  function tier1AllItems(snap) {
+    return (snap ? snap.targets : []).filter(function (x) { return x.tier !== "repair" && isInTier1(x) && !isIgnored(x); });
+  }
+
+  function tier1SelectedItems(snap) {
+    return tier1AllItems(snap).filter(function (x) { return x.running && state.selected.has(x.id); });
+  }
+
+  function tier2AllItems(snap) {
+    return (snap ? snap.targets : []).filter(function (x) { return x.tier !== "repair" && !isInTier1(x) && !isIgnored(x) && x.running; }).sort(function (a, b) { return b.rssMiB - a.rssMiB; });
+  }
+
+  var STATIC_I18N_MAP = {
+    brandTagline: "tagline", navLblOverview: "navOverview", navLblTargets: "navTargets", navLblRescue: "navRescue",
+    navLblLogs: "navLogs", navLblSettings: "navSettings", unavailableText: "unavailMsg", btnRetryAvail: "retryAvail",
+    sidebarUptimeLbl: "uptimeLbl", sidebarGuardText: "guardLink",
+    heroTitlePrefix: "heroTitlePrefix", btnHomeRescan: "rescan", btnHomeGoTargets: "arrangeTargets",
+    rcCardTitle: "rcTitle", btnPosterTxt: "btnPoster", rcUptimeTitle: "rcUptimeTitle", rcLastDeltaTitle: "rcLastDeltaTitle",
+    symptomSecTitle: "symptomSecTitle", symLagTxt: "symLagTxt", symFinderTxt: "symFinderTxt", symMenuTxt: "symMenuTxt", symClipTxt: "symClipTxt",
+    rcCountLbl: "rcCountLbl", teleCardTitle: "teleTitle", homeRamLbl: "telePctLbl",
+    teleWsLbl: "wsLbl", teleLoadLbl: "loadLbl", teleSwapLbl: "swapLbl", top4CardTitle: "top4Title",
+    btnOverviewGoTargets: "manageAll", targetsPageTitle: "targetsTitle", targetsPageDesc: "targetsDesc",
+    btnResetTiers: "resetTiers", btnTargetsRescan: "rescan", tier1Badge: "tier1Badge", tier1Desc: "tier1Desc",
+    tier2Badge: "tier2Badge", tier2Desc: "tier2Desc", tier3Badge: "tier3Badge", tier3Title: "tier3Title",
+    forbiddenNote: "tier3Note", rescuePageTitle: "rescueTitle", rescuePageDesc: "rescueDesc", rescueCalmText: "rescueCalm",
+    logsPageTitle: "logsTitle", logsPageDesc: "logsDesc", btnCopyReport: "copyReport", settingsPageTitle: "settingsTitle",
+    settingsPageDesc: "settingsDesc", secAppearTitle: "secAppear", setThemeTitle: "setThemeTitle", setThemeSub: "setThemeSub",
+    setLangTitle: "setLangTitle", setLangSub: "setLangSub", secCleanTitle: "secClean", setSkipTitle: "setSkipTitle",
+    setSkipSub: "setSkipSub", setThreshTitle: "setThreshTitle", setThreshSub: "setThreshSub", setDockTitle: "setDockTitle",
+    setDockSub: "setDockSub", setRememberTitle: "setRemTitle", setRememberSub: "setRemSub", secWinTitle: "secWin",
+    setMenuBarTitle: "setMenuBarTitle", setMenuBarSub: "setMenuBarSub", setHideDockTitle: "setHideDockTitle",
+    setHideDockSub: "setHideDockSub", setLaunchTitle: "setLaunchTitle", setLaunchSub: "setLaunchSub",
+    btnOpenLoginItems: "btnLoginItems", secPrivTitle: "secPriv", setHideHostTitle: "setHideHostTitle",
+    setHideHostSub: "setHideHostSub", advDrawerTitle: "advTitle", advSafeTitle: "advSafeTitle", advSafeSub: "advSafeSub",
+    advFinderTitle: "advFinderTitle", btnCopyUrlSafe: "copyBtn", btnCopyUrlFinder: "copyBtn", secAboutTitle: "secAbout",
+    btnSettingsCopyReport: "copyReport", aboutLicTitle: "aboutLicTitle", aboutLicSub: "aboutLicSub",
+    posterHeaderTitle: "posterTitle", posterCountLbl: "rcCountLbl", posterSavedLbl: "rcSavedLbl",
+    posterGuardLbl: "posterGuardLbl", posterGuardVal: "posterGuardVal", posterCopyBtn: "posterCopyBtn",
+    posterDoneBtn: "doneBtn", frReopenBtn: "frReopen", frActionBtn: "frLocate", frDetailBtn: "frDetail",
+    updCurrLbl: "updCurrLbl", updLatestLbl: "updLatestLbl", updCloseBtn: "closeBtn"
+  };
+
+  function applyThemeAndStaticI18n() {
+    var effTheme = state.preferences.resolvedTheme || (state.preferences.themeMode === "light" ? "light" : "dark");
+    var htmlEl = document.documentElement;
+    if (htmlEl.getAttribute("data-theme") !== effTheme) {
+      htmlEl.classList.add("theme-switching");
+      htmlEl.setAttribute("data-theme", effTheme);
+      setTimeout(function () { htmlEl.classList.remove("theme-switching"); }, 50);
+    }
+    Object.keys(STATIC_I18N_MAP).forEach(function (k) {
+      var el = $(k);
+      if (el) el.textContent = t(STATIC_I18N_MAP[k]);
+    });
+    $("btnPrivacyEye").title = t("eyeTitle");
+    $("teleWsRow").title = t("wsTip");
+    $("logSearchInput").placeholder = t("searchPlaceholder");
+    document.querySelectorAll("#logDateBar button").forEach(function (b) {
+      var r = b.getAttribute("data-date-range");
+      b.textContent = r === "today" ? t("dateToday") : (r === "7d" ? t("date7d") : (r === "30d" ? t("date30d") : t("dateAll")));
+      b.setAttribute("aria-pressed", r === state.logDateRange ? "true" : "false");
+    });
+
+    document.querySelectorAll("#themeChipGroup button").forEach(function (b) {
+      var v = b.getAttribute("data-theme-val");
+      var act = v === state.preferences.themeMode;
+      b.textContent = v === "auto" ? t("themeAuto") : (v === "dark" ? t("themeDark") : t("themeLight"));
+      b.className = "btn-xs" + (act ? " emerald" : "");
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+    document.querySelectorAll("#langChipGroup button").forEach(function (b) {
+      var v = b.getAttribute("data-lang-val");
+      var act = v === state.preferences.languageMode;
+      b.textContent = v === "auto" ? t("langAuto") : b.textContent;
+      b.className = "btn-xs" + (act ? " emerald" : "");
+      b.setAttribute("aria-pressed", act ? "true" : "false");
+    });
+  }
+
+  function makeLockChip(text) {
+    var span = ce("span", "lock-chip");
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", "10");
+    svg.setAttribute("height", "10");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.4");
+    svg.setAttribute("aria-hidden", "true");
+    var r = document.createElementNS(SVG_NS, "rect");
+    r.setAttribute("x", "5"); r.setAttribute("y", "11"); r.setAttribute("width", "14"); r.setAttribute("height", "10"); r.setAttribute("rx", "2");
+    var p = document.createElementNS(SVG_NS, "path");
+    p.setAttribute("d", "M8 11V7a4 4 0 0 1 8 0v4");
+    svg.append(r, p);
+    span.append(svg, document.createTextNode(text));
+    return span;
+  }
+
+  function formatLastMeasured(ledger) {
+    if (!ledger || !ledger.lastMeasuredHasResult) {
+      return { text: t("noMeasuredYet"), cls: "rc-v mono", sub: t("measuredFormulaSub") };
+    }
+    var subTxt = ledger.lastMeasuredTime ? t("measuredTimeSub", { time: ledger.lastMeasuredTime }) : t("measuredFormulaSub");
+    if (!ledger.lastMeasuredComparable || ledger.lastMeasuredDeltaMiB == null) {
+      return { text: t("noComparableShort"), cls: "rc-v mono", sub: subTxt };
+    }
+    var d = Number(ledger.lastMeasuredDeltaMiB);
+    if (d < -0.05) {
+      return { text: "-" + fmtMB(-d), cls: "rc-v accent mono", sub: subTxt };
+    }
+    if (d > 0.05) {
+      return { text: "+" + fmtMB(d), cls: "rc-v warn mono", sub: subTxt };
+    }
+    return { text: "0 MB", cls: "rc-v mono", sub: subTxt };
+  }
+
+  function renderSidebarAndModals(snap) {
+    var ver = (state.payload && state.payload.appVersion) ? state.payload.appVersion : "1.0.0";
+    $("sidebarVerText").textContent = "v" + ver;
+    $("aboutVerPill").textContent = "v" + ver + " · macOS 14.0+";
+    $("updCurrVal").textContent = "v" + ver + " (Universal)";
+    var ruleCount = (state.payload && state.payload.builtinRuleCount) ? state.payload.builtinRuleCount : 14;
+    if (!state.lastUpdateResult) {
+      $("aboutUpdateSub").textContent = t("aboutSub", { n: ruleCount });
+    }
+
+    var cleanMachine = snap ? (snap.cleanMachineName || snap.displayMachineName || "Mac") : "Mac";
+    var showHost = (state.hostnameRevealed && state.revealedHostName)
+      ? state.revealedHostName
+      : ((!state.preferences.hideRealHostnameByDefault && state.payload && state.payload.defaultHostName) ? state.payload.defaultHostName : cleanMachine);
+    var sideNameEl = $("sidebarMachineName");
+    sideNameEl.textContent = showHost;
+    sideNameEl.title = showHost;
+    $("hostInfo").textContent = snap ? (snap.archLabel + " · " + snap.osVersion) : "正在初始化…";
+    var upText = snap ? fmtUptime(snap.uptimeSeconds) : "--";
+    $("sidebarUptimeVal").textContent = upText;
+
+    $("posterHostSub").textContent = cleanMachine + t("posterSubSuffix");
+    var heroLine = $("posterHeroLine");
+    heroLine.replaceChildren();
+    heroLine.appendChild(document.createTextNode(t("posterLinePre")));
+    var hiSpan = ce("span");
+    hiSpan.style.color = "#34D399";
+    hiSpan.textContent = upText;
+    heroLine.appendChild(hiSpan);
+    heroLine.appendChild(document.createTextNode(t("posterLineMid")));
+    heroLine.appendChild(ce("br"));
+    heroLine.appendChild(document.createTextNode(t("posterLinePost")));
+
+    var cntNum = state.ledger.refreshCount || 0;
+    var cntText = t("timesUnit", { n: cntNum });
+    var measured = formatLastMeasured(state.ledger);
+    $("rcUptimeVal").textContent = upText;
+    $("rcCountSub").textContent = t("rcCountSub", { n: cntNum });
+    var deltaEl = $("rcLastDeltaVal");
+    deltaEl.textContent = measured.text;
+    deltaEl.className = measured.cls;
+    $("rcLastDeltaSub").textContent = measured.sub;
+    $("posterCount").textContent = cntText;
+    $("posterSaved").textContent = measured.text;
+  }
+
+  function formatCapturedClock(isoStr) {
+    if (!isoStr) return "";
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "";
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+  }
+
+  function formatClueLine(c) {
+    if (!c) return "";
+    var v1 = c.v1 != null ? Math.round(c.v1 * 10) / 10 : 0;
+    var v2 = c.v2 != null ? Math.round(c.v2 * 10) / 10 : 0;
+    if (c.category === "longRunningCLI") return t("clueCLI", { name: c.processName || "cli", p: c.pid || 0, v1: Math.round(v1), v2: v2 });
+    if (c.category === "systemIndexingOrMediaAnalysis") return t("clueIndex", { name: c.processName || "system", v1: v1 });
+    if (c.category === "swapOrProtectedMemoryPressure") return t("clueSwap", { v1: Math.round(v1), v2: Math.round(v2) });
+    if (c.category === "windowServerLoad") return t("clueWS", { v1: v1 });
+    return "";
+  }
+
+  function renderOverview(snap) {
+    var canExec = Boolean(snap && snap.available && snap.canExecute && !state.isRunning);
+    var t1Sel = tier1SelectedItems(snap);
+    var t1SelMB = t1Sel.reduce(function (a, b) { return a + (b.rssMiB || 0); }, 0);
+    var t2List = tier2AllItems(snap);
+    var t2MB = t2List.reduce(function (a, b) { return a + (b.rssMiB || 0); }, 0);
+    var appTopList = (snap ? snap.targets : []).filter(function (x) {
+      return x.tier !== "repair" && !isIgnored(x) && x.running && (x.sourceKind === "dynamicApp" || x.tier === "optional");
+    }).sort(function (a, b) { return b.rssMiB - a.rssMiB; });
+
+    var stage = $("heroStage");
+    stage.classList.toggle("running", state.isRunning);
+    var snapTime = snap ? formatCapturedClock(snap.capturedAt) : "";
+    if (state.isRunning) {
+      $("heroStatusText").textContent = t("heroRunning");
+    } else if (snap && !snap.available) {
+      $("heroStatusText").textContent = t("heroPaused");
+    } else {
+      $("heroStatusText").textContent = snapTime ? t("heroReady", { time: snapTime }) : t("heroReadyNoTime");
+    }
+    $("heroBigAmount").textContent = snap ? fmtMB(t1SelMB) : "--";
+    $("chipSafeSummary").textContent = t("chipSafe", { n: t1Sel.length, mb: fmtMB(t1SelMB) });
+    $("chipManualSummary").textContent = t("chipManual", { n: t2List.length, mb: fmtMB(t2MB) });
+    $("btnHeroRefreshTxt").textContent = t1Sel.length > 0 ? t("btnHero", { n: t1Sel.length, mb: fmtMB(t1SelMB) }) : t("btnHeroAllClear");
+    $("btnHeroRefresh").disabled = !canExec || t1Sel.length === 0;
+
+    var cluesBox = $("homeCluesBox");
+    if (snap && snap.available) {
+      var freePct = Math.max(0, Math.min(100, snap.memoryFreePercent || 0));
+      $("homeRamPct").textContent = freePct + "%";
+      $("homeRamArc").style.strokeDashoffset = (212.06 * (1 - freePct / 100)).toFixed(1);
+      var memKey = (snap.archLabel === "Apple Silicon") ? "ramUnified" : "ramPhysical";
+      $("homeRamCapPill").textContent = t(memKey, { gb: snap.physicalMemoryGB });
+
+      var wsCpu = snap.windowServerCPUPercent || 0;
+      $("teleWsVal").textContent = wsCpu.toFixed(1) + "% CPU · " + fmtMB(snap.windowServerRSSMiB || 0);
+      var wsFill = $("teleWsFill");
+      wsFill.style.width = (wsCpu > 0 ? Math.min(100, Math.max(4, Math.round(wsCpu / 1.5))) : 0) + "%";
+      wsFill.className = "tele-fill" + (wsCpu > 120 ? " danger" : (wsCpu > 75 ? " warn" : ""));
+
+      var cores = Math.max(1, snap.cpuCores || 1);
+      var loadRatio = Math.min(100, Math.round(((snap.load1m || 0) / cores) * 100));
+      $("teleLoadVal").textContent = (snap.load1m || 0).toFixed(2) + " / " + t("coresUnit", { n: cores });
+      var ldFill = $("teleLoadFill");
+      ldFill.style.width = (loadRatio > 0 ? Math.max(4, loadRatio) : 0) + "%";
+      ldFill.className = "tele-fill" + (loadRatio > 85 ? " danger" : (loadRatio > 60 ? " warn" : ""));
+
+      var swapUsed = snap.swapUsedMiB || 0;
+      var swapTotal = Math.max(1024, snap.swapTotalMiB || 2048);
+      var swapPct = Math.min(100, Math.round((swapUsed / swapTotal) * 100));
+      $("teleSwapVal").textContent = fmtMB(swapUsed) + " / " + fmtMB(snap.swapTotalMiB || 0);
+      var swFill = $("teleSwapFill");
+      swFill.style.width = (swapUsed > 0 ? Math.max(4, swapPct) : 0) + "%";
+      swFill.className = "tele-fill" + (swapPct > 75 ? " danger" : (swapPct > 45 ? " warn" : ""));
+
+      var telePill = $("teleStatusPill");
+      var busy = (freePct < 25 || loadRatio > 80 || wsCpu > 85);
+      telePill.textContent = busy ? t("teleBusy") : t("teleOk");
+      telePill.className = "tag-pill " + (busy ? "amber" : "emerald");
+
+      var clueTexts = (snap.clues || []).map(formatClueLine).filter(Boolean);
+      if (clueTexts.length > 0) {
+        cluesBox.replaceChildren.apply(cluesBox, clueTexts.map(function (txt) {
+          return ce("div", null, "• " + txt);
+        }));
+        cluesBox.style.display = "block";
+      } else {
+        cluesBox.replaceChildren();
+        cluesBox.style.display = "none";
+      }
+
+      var totalMemMB = (snap.physicalMemoryGB || 16) * 1024;
+      var sysMB = (snap.protected || []).reduce(function (a, p) { return a + (p.rssMiB || 0); }, 0);
+      var safeAllMB = tier1AllItems(snap).reduce(function (a, x) { return a + (x.rssMiB || 0); }, 0);
+      $("segSysPart").style.width = (sysMB > 0 ? Math.min(55, Math.round((sysMB / totalMemMB) * 100)) : 0) + "%";
+      $("segAppPart").style.width = (t2MB > 0 ? Math.min(60, Math.round((t2MB / totalMemMB) * 100)) : 0) + "%";
+      $("segSafePart").style.width = (safeAllMB > 0 ? Math.min(25, Math.round((safeAllMB / totalMemMB) * 100)) : 0) + "%";
+    } else if (snap && !snap.available) {
+      $("homeRamPct").textContent = "--%";
+      $("homeRamArc").style.strokeDashoffset = "212.06";
+      $("homeRamCapPill").textContent = "-- GB";
+      $("teleWsVal").textContent = "--";
+      $("teleLoadVal").textContent = "--";
+      $("teleSwapVal").textContent = "--";
+      $("teleWsFill").style.width = "0%";
+      $("teleLoadFill").style.width = "0%";
+      $("teleSwapFill").style.width = "0%";
+      $("segSysPart").style.width = "0%";
+      $("segAppPart").style.width = "0%";
+      $("segSafePart").style.width = "0%";
+      var unavailPill = $("teleStatusPill");
+      unavailPill.textContent = t("teleUnavail");
+      unavailPill.className = "tag-pill amber";
+      cluesBox.replaceChildren();
+      cluesBox.style.display = "none";
+    }
+
+    var topBox = $("homeTopList");
+    var slice = appTopList.slice(0, 4);
+    if (slice.length === 0) {
+      var emp = ce("div");
+      emp.style.padding = "14px"; emp.style.textAlign = "center"; emp.style.color = "var(--text-3)"; emp.style.fontSize = "12px";
+      emp.textContent = t("topEmpty");
+      topBox.replaceChildren(emp);
+      return;
+    }
+    topBox.replaceChildren.apply(topBox, slice.map(function (app) {
+      var info = targetI18n(app);
+      var row = ce("div", "top-row");
+      var left = ce("div", "top-left");
+      var textCol = ce("div"); textCol.style.minWidth = "0";
+      var nm = ce("div", "top-name");
+      nm.appendChild(ce("span", null, info.name));
+      if (isLocked(app)) nm.appendChild(makeLockChip(t("lockShort")));
+      var elStr = fmtElapsedShort(app.maxElapsedSeconds);
+      var subStr = app.bundlePathHint ? app.bundlePathHint : (elStr ? t("dynStatus", { t: elStr }) : t("dynStatusGeneric"));
+      textCol.append(nm, ce("div", "top-sub", subStr));
+      left.append(makeAppBadge(app, true), textCol);
+      var right = ce("div", "top-right");
+      var btn = cb("btn-xs action-subtle", t("quitBtn"), function () { executeTargets([app.id], "singleQuit", { [app.id]: "quit" }); });
+      btn.disabled = !canExec;
+      right.append(ce("span", "top-mb mono", fmtMB(app.rssMiB)), btn);
+      row.append(left, right);
+      return row;
+    }));
+  }
+
+  function moveTier(item, targetTier) {
+    var k = targetKey(item);
+    var custom = (state.preferences.tier1CustomKeys || []).slice();
+    var excluded = (state.preferences.tier1ExcludedBuiltinIDs || []).slice();
+    var locks = (state.preferences.lockedTargetKeys || []).slice();
+    var autoOnce = (state.preferences.autoLockedOnceKeys || []).slice();
+    var name = targetI18n(item).name;
+    var didAutoLock = false;
+    if (targetTier === 1) {
+      if (item.hasMultiCopyConflict) return;
+      if (item.tier === "safe") {
+        excluded = excluded.filter(function (x) { return x !== item.id; });
+      } else {
+        if (custom.indexOf(k) < 0) custom.push(k);
+        if (item.autoLockOnTier1 && locks.indexOf(k) < 0 && autoOnce.indexOf(k) < 0) {
+          locks.push(k);
+          autoOnce.push(k);
+          didAutoLock = true;
+        }
+      }
+      state.selected.add(item.id);
+      showToast(t(didAutoLock ? "toastMoved1AutoLock" : "toastMoved1", { name: name }));
+      postToNative({ action: "recordConfigLog", title: t("logTierTitle"), sub: t(didAutoLock ? "logTierInLocked" : "logTierIn", { name: name }) });
+    } else {
+      if (item.tier === "safe") {
+        if (excluded.indexOf(item.id) < 0) excluded.push(item.id);
+      } else {
+        custom = custom.filter(function (x) { return x !== k; });
+      }
+      state.selected.delete(item.id);
+      showToast(t("toastMoved2", { name: name }));
+      postToNative({ action: "recordConfigLog", title: t("logTierTitle"), sub: t("logTierOut", { name: name }) });
+    }
+    state.openMoreId = null;
+    updatePreferences({
+      tier1CustomKeys: custom,
+      tier1ExcludedBuiltinIDs: excluded,
+      lockedTargetKeys: locks,
+      autoLockedOnceKeys: autoOnce,
+      hasSavedSelection: state.preferences.rememberSelection ? true : state.preferences.hasSavedSelection,
+      savedSelectedTargetIDs: state.preferences.rememberSelection ? Array.from(state.selected) : state.preferences.savedSelectedTargetIDs
+    });
+  }
+
+  function renderMoreMenu(item, isLastRow) {
+    var menu = ce("div", "more-menu" + (isLastRow ? " flip-up" : ""));
+    menu.setAttribute("role", "menu");
+    menu.onclick = function (e) { e.stopPropagation(); };
+    var inT1 = isInTier1(item);
+    if (!item.hasMultiCopyConflict) {
+      var mv = cb("more-item", inT1 ? t("menuMoveTier2") : t("menuMoveTier1"), function () { moveTier(item, inT1 ? 2 : 1); });
+      mv.setAttribute("role", "menuitem");
+      menu.appendChild(mv);
+    }
+
+    if (item.tier !== "safe") {
+      var k = targetKey(item);
+      var locked = isLocked(item);
+      var lb = cb("more-item", locked ? t("menuUnlock") : t("menuLock"), function () {
+        var nextLocks = (state.preferences.lockedTargetKeys || []).slice();
+        var nextAutoOnce = (state.preferences.autoLockedOnceKeys || []).slice();
+        if (locked) {
+          nextLocks = nextLocks.filter(function (x) { return x !== k; });
+          if (nextAutoOnce.indexOf(k) < 0) nextAutoOnce.push(k);
+          showToast(t("toastUnlocked", { name: targetI18n(item).name }));
+        } else {
+          if (nextLocks.indexOf(k) < 0) nextLocks.push(k);
+          showToast(t("toastLocked", { name: targetI18n(item).name }));
+        }
+        state.openMoreId = null;
+        updatePreferences({ lockedTargetKeys: nextLocks, autoLockedOnceKeys: nextAutoOnce });
+      });
+      lb.setAttribute("role", "menuitem");
+      menu.appendChild(lb);
+      var ig = cb("more-item", t("menuIgnore"), function () {
+        var nextIgn = (state.preferences.ignoredBundleIDs || []).slice();
+        if (nextIgn.indexOf(k) < 0) nextIgn.push(k);
+        var nextCustom = (state.preferences.tier1CustomKeys || []).filter(function (x) { return x !== k; });
+        state.selected.delete(item.id);
+        state.inlineIgnoredOpen = true;
+        state.openMoreId = null;
+        showToast(t("toastIgnored", { name: targetI18n(item).name }));
+        updatePreferences({ ignoredBundleIDs: nextIgn, tier1CustomKeys: nextCustom });
+      });
+      ig.setAttribute("role", "menuitem");
+      menu.appendChild(ig);
+    }
+    return menu;
+  }
+
+  function attachDragEvents(row, item) {
+    var grip = row.querySelector(".drag-grip");
+    grip.addEventListener("mousedown", function () { row.setAttribute("draggable", "true"); });
+    row.addEventListener("mouseup", function () { row.removeAttribute("draggable"); });
+    row.addEventListener("dragstart", function (e) {
+      state.draggedId = item.id;
+      row.classList.add("dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", item.id);
+      }
+    });
+    row.addEventListener("dragend", function () {
+      state.draggedId = null;
+      row.classList.remove("dragging");
+      row.removeAttribute("draggable");
+      document.querySelectorAll(".tier-zone").forEach(function (z) { z.classList.remove("drag-over"); });
+    });
+  }
+
+  function renderTargetsTab(snap) {
+    var canExec = Boolean(snap && snap.available && snap.canExecute && !state.isRunning);
+    var t1All = tier1AllItems(snap);
+    var t1Sel = tier1SelectedItems(snap);
+    var t1SelMB = t1Sel.reduce(function (a, b) { return a + (b.rssMiB || 0); }, 0);
+
+    var runBtn = $("btnRunBatchTargets");
+    runBtn.textContent = t("runBatchBtn", { n: t1Sel.length, mb: fmtMB(t1SelMB) });
+    runBtn.disabled = !canExec || t1Sel.length === 0;
+    $("tier1Total").textContent = t("tier1Total", { n: t1Sel.length, mb: fmtMB(t1SelMB) });
+
+    var t1Box = $("tier1List");
+    t1Box.replaceChildren.apply(t1Box, t1All.map(function (item, idx) {
+      var info = targetI18n(item);
+      var checked = item.running && state.selected.has(item.id);
+      var row = ce("div", "t-row selectable" + (checked ? " checked" : ""));
+      row.setAttribute("data-target-id", item.id);
+      var grip = ce("span", "drag-grip", "⋮⋮");
+      var chk = ce("span", "chk");
+      chk.setAttribute("role", "checkbox");
+      chk.setAttribute("tabindex", "0");
+      chk.setAttribute("aria-checked", checked ? "true" : "false");
+      chk.setAttribute("aria-label", info.name);
+      chk.appendChild(makeCheckSvg());
+      function toggleChk(e) {
+        if (e) e.stopPropagation();
+        if (!item.running) { showToast(t("notRunningMsg")); return; }
+        if (state.selected.has(item.id)) state.selected.delete(item.id); else state.selected.add(item.id);
+        if (item.id === "dock") {
+          var dockOn = state.selected.has("dock");
+          updatePreferences({
+            includeDockInDefaultSafe: dockOn,
+            hasSavedSelection: state.preferences.rememberSelection ? true : state.preferences.hasSavedSelection,
+            savedSelectedTargetIDs: state.preferences.rememberSelection ? Array.from(state.selected) : state.preferences.savedSelectedTargetIDs
+          });
+        } else {
+          saveSelectionIfRemembered();
+          renderAll();
+        }
+      }
+      chk.onclick = toggleChk;
+      chk.onkeydown = function (e) {
+        if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleChk(e); }
+      };
+      row.onclick = function () { toggleChk(); };
+
+      var col = ce("div", "t-info");
+      var nmRow = ce("div", "t-name-row");
+      nmRow.appendChild(ce("span", null, info.name));
+      if (item.id === "dock") nmRow.appendChild(ce("span", "tag-pill amber", t("tagDock")));
+      else if (item.hasDedicatedGuardrail) nmRow.appendChild(ce("span", "tag-pill emerald", t("tagGuard")));
+      else if (item.tier !== "safe") nmRow.appendChild(ce("span", "tag-pill cyan", t("tagCustom")));
+      if (isLocked(item)) nmRow.appendChild(makeLockChip(t("lockBadge")));
+      col.append(nmRow, ce("div", "t-sub", info.subtitle));
+
+      var right = ce("div", "t-right");
+      if (item.tier !== "safe") {
+        var actMode = getBatchAction(item);
+        right.appendChild(cb("btn-xs cyan", actMode === "restart" ? t("batchRestart") : t("batchQuit"), function (e) {
+          e.stopPropagation();
+          var nextMap = Object.assign({}, state.preferences.tier1BatchActions || {});
+          nextMap[targetKey(item)] = (actMode === "restart") ? "quit" : "restart";
+          updatePreferences({ tier1BatchActions: nextMap });
+        }));
+      }
+      var moreBtn = cb("btn-xs", "···", function (e) {
+        e.stopPropagation();
+        state.openMoreId = (state.openMoreId === item.id) ? null : item.id;
+        renderAll();
+      });
+      moreBtn.setAttribute("aria-haspopup", "menu");
+      moreBtn.setAttribute("aria-expanded", state.openMoreId === item.id ? "true" : "false");
+      right.append(
+        ce("span", "mb-pill mono" + (item.running ? "" : " idle"), item.running ? fmtMB(item.rssMiB) : t("idleAwaiting")),
+        moreBtn
+      );
+      if (state.openMoreId === item.id) right.appendChild(renderMoreMenu(item, idx === t1All.length - 1));
+
+      row.append(grip, chk, makeAppBadge(item, false), col, right);
+      attachDragEvents(row, item);
+      return row;
+    }));
+
+    // Tier 2
+    var t2All = tier2AllItems(snap);
+    var thresh = state.preferences.dynamicThresholdMB || 50;
+    var above = t2All.filter(function (x) { return (x.rssMiB || 0) >= thresh; });
+    var belowCount = t2All.length - above.length;
+    var t2Visible = state.showBelowThreshold ? t2All : above;
+
+    $("tier2Meta").textContent = t("tier2Meta", { n: above.length }) + (belowCount > 0 ? t("tier2Folded", { th: thresh, b: belowCount }) : "");
+    var belowBtn = $("btnToggleShowBelow");
+    if (belowCount > 0) {
+      belowBtn.style.display = "inline-flex";
+      belowBtn.textContent = state.showBelowThreshold ? t("hideBelow") : t("showAllBelow", { b: belowCount });
+    } else {
+      belowBtn.style.display = "none";
+    }
+
+    var t2Box = $("tier2List");
+    if (t2Visible.length === 0) {
+      var emp2 = ce("div");
+      emp2.style.padding = "18px"; emp2.style.textAlign = "center"; emp2.style.color = "var(--text-3)"; emp2.style.fontSize = "12px";
+      emp2.textContent = t("tier2Empty");
+      t2Box.replaceChildren(emp2);
+    } else {
+      t2Box.replaceChildren.apply(t2Box, t2Visible.map(function (app, idx) {
+        var info = targetI18n(app);
+        var row = ce("div", "t-row");
+        var col = ce("div", "t-info");
+        var nmRow = ce("div", "t-name-row");
+        var elStr = fmtElapsedShort(app.maxElapsedSeconds);
+        nmRow.append(ce("span", null, info.name));
+        if (app.tier !== "safe") {
+          nmRow.appendChild(ce("span", "tag-pill neutral", elStr ? t("dynStatus", { t: elStr }) : t("dynStatusGeneric")));
+        }
+        if (app.hasMultiCopyConflict) nmRow.appendChild(ce("span", "tag-pill amber", t("tagConflict")));
+        if (app.hasDedicatedGuardrail) nmRow.appendChild(ce("span", "tag-pill emerald", t("tagGuard")));
+        if (isLocked(app)) nmRow.appendChild(makeLockChip(t("lockBadge")));
+        var subText = app.bundlePathHint ? (app.bundlePathHint + " · " + info.subtitle) : info.subtitle;
+        col.append(nmRow, ce("div", "t-sub", subText));
+
+        var right = ce("div", "t-right");
+        right.appendChild(ce("span", "mb-pill mono", fmtMB(app.rssMiB)));
+        if (app.tier === "safe") {
+          var rfBtn = cb("btn-xs action-subtle", t("refreshBtn"), function () { executeTargets([app.id], "singleRefresh", {}); });
+          rfBtn.disabled = !canExec;
+          right.appendChild(rfBtn);
+        } else {
+          var qBtn = cb("btn-xs action-subtle", t("quitBtn"), function () { executeTargets([app.id], "singleQuit", { [app.id]: "quit" }); });
+          qBtn.disabled = !canExec;
+          var rBtn = cb("btn-xs", t("restartBtn"), function () { executeTargets([app.id], "singleRestart", { [app.id]: "restart" }); });
+          rBtn.disabled = !canExec;
+          right.append(qBtn, rBtn);
+        }
+        var mBtn = cb("btn-xs", "···", function (e) {
+          e.stopPropagation();
+          state.openMoreId = (state.openMoreId === app.id) ? null : app.id;
+          renderAll();
+        });
+        mBtn.setAttribute("aria-haspopup", "menu");
+        mBtn.setAttribute("aria-expanded", state.openMoreId === app.id ? "true" : "false");
+        right.appendChild(mBtn);
+        if (state.openMoreId === app.id) right.appendChild(renderMoreMenu(app, idx >= t2Visible.length - 2));
+
+        row.append(ce("span", "drag-grip", "⋮⋮"), makeAppBadge(app, false), col, right);
+        attachDragEvents(row, app);
+        return row;
+      }));
+    }
+
+    // Inline Ignored
+    var ignoredKeys = state.preferences.ignoredBundleIDs || [];
+    var ignWrap = $("inlineIgnoredWrap");
+    if (ignoredKeys.length > 0) {
+      ignWrap.style.display = "block";
+      $("inlineIgnoredTitle").textContent = t("ignoredToggle", { n: ignoredKeys.length });
+      $("inlineIgnoredArrow").textContent = state.inlineIgnoredOpen ? "▴" : "▾";
+      var ignList = $("inlineIgnoredList");
+      ignList.style.display = state.inlineIgnoredOpen ? "flex" : "none";
+      ignList.replaceChildren.apply(ignList, ignoredKeys.map(function (key) {
+        var matched = (snap ? snap.targets : []).find(function (x) { return targetKey(x) === key; });
+        var label = matched ? targetI18n(matched).name : key;
+        var chip = ce("span"); chip.className = "ignored-pill";
+        var lbl = ce("span"); lbl.textContent = label;
+        var rec = ce("button"); rec.type = "button"; rec.className = "btn-xs action-subtle"; rec.textContent = t("restoreDisplay");
+        rec.onclick = function () {
+          var nextIgn = ignoredKeys.filter(function (x) { return x !== key; });
+          updatePreferences({ ignoredBundleIDs: nextIgn });
+        };
+        chip.appendChild(lbl); chip.appendChild(rec);
+        return chip;
+      }));
+    } else {
+      ignWrap.style.display = "none";
+    }
+
+    // Tier 3 Forbidden (Collapsed by default)
+    $("forbiddenBodyWrap").style.display = state.forbiddenOpen ? "block" : "none";
+    $("forbiddenArrow").textContent = state.forbiddenOpen ? t("collapseView") : t("expandView");
+    $("btnToggleForbidden").setAttribute("aria-expanded", state.forbiddenOpen ? "true" : "false");
+    var protByID = {};
+    (snap ? snap.protected : []).forEach(function (p) { protByID[p.id] = p; });
+    var fg = $("forbiddenGrid");
+    fg.replaceChildren.apply(fg, FORBIDDEN_DEFS.map(function (f) {
+      var liveP = protByID[f.id];
+      var c = ce("div"); c.className = "prot-card";
+      var tx = ce("div"); tx.style.minWidth = "0";
+      var n = ce("div"); n.style.fontWeight = "600"; n.style.fontSize = "12.5px";
+      n.textContent = f.name + (liveP && liveP.rssMiB > 0 ? (" · " + fmtMB(liveP.rssMiB)) : "");
+      var w = ce("div"); w.style.fontSize = "11px"; w.style.color = "var(--text-3)";
+      w.textContent = lang() === "en" ? f.reason_en : (lang() === "zh-Hant" ? f.reason_ht : f.reason_zh);
+      tx.appendChild(n); tx.appendChild(w);
+      var r = ce("span"); r.className = "tag-pill neutral"; r.textContent = t("hardLocked");
+      c.appendChild(tx); c.appendChild(r);
+      return c;
+    }));
+  }
+
+  function renderRescueTab(snap) {
+    var canExec = Boolean(snap && snap.available && snap.canExecute && !state.isRunning);
+    var repairs = (snap ? snap.targets : []).filter(function (x) { return x.tier === "repair"; });
+    var rGrid = $("rescueGrid");
+    rGrid.replaceChildren.apply(rGrid, repairs.map(function (r) {
+      var info = targetI18n(r);
+      var card = ce("div", "rescue-card");
+      card.setAttribute("data-target-id", r.id);
+      var top = ce("div");
+      var head = ce("div", "rescue-head");
+      head.append(makeSysGlyphEl(r.id, false), ce("span", "mb-pill mono", r.running ? fmtMB(r.rssMiB) : t("idleAwaiting")));
+      top.append(head, ce("h3", "rescue-title", info.name), ce("p", "rescue-desc", info.subtitle));
+      var foot = ce("div", "rescue-foot");
+      var nt = ce("span", null, info.impactNote); nt.style.fontSize = "11px"; nt.style.color = "var(--text-3)";
+      var btn = cb("btn-soft btn-rescue", t("rescueAction"), function () { executeTargets([r.id], "repair", {}); });
+      btn.disabled = !canExec;
+      foot.append(nt, btn);
+      card.append(top, foot);
+      return card;
+    }));
+  }
+
+  function todayDateStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function parseDateDaysAgo(dateStr) {
+    var p1 = todayDateStr().split("-");
+    var p2 = (dateStr || "").split("-");
+    if (p2.length !== 3) return 0;
+    var d1 = new Date(Number(p1[0]), Number(p1[1]) - 1, Number(p1[2]));
+    var d2 = new Date(Number(p2[0]), Number(p2[1]) - 1, Number(p2[2]));
+    return Math.round((d1.getTime() - d2.getTime()) / 86400000);
+  }
+
+  function formatLogDateLabel(dateStr) {
+    var diff = parseDateDaysAgo(dateStr);
+    var parts = (dateStr || "").split("-");
+    if (parts.length !== 3) return dateStr;
+    if (lang() === "en") {
+      if (diff === 0) return "Today · " + dateStr;
+      if (diff === 1) return "Yesterday · " + dateStr;
+      return dateStr;
+    }
+    var md = Number(parts[1]) + "月" + Number(parts[2]) + "日";
+    if (diff === 0) return "今天 · " + md;
+    if (diff === 1) return "昨天 · " + md;
+    return parts[0] + "年" + md;
+  }
+
+  function matchLogDateRange(entry, range) {
+    if (range === "all") return true;
+    var diff = parseDateDaysAgo(entry.date);
+    if (range === "today") return diff === 0;
+    if (range === "7d") return diff >= 0 && diff <= 6;
+    if (range === "30d") return diff >= 0 && diff <= 29;
+    return true;
+  }
+
+  function renderLogsTab() {
+    var cats = [
+      { key: "all", label: t("catAll"), dot: "var(--text-3)", pill: "neutral" },
+      { key: "batch", label: t("catBatch"), dot: "var(--accent)", pill: "emerald" },
+      { key: "single", label: t("catSingle"), dot: "var(--text-2)", pill: "neutral" },
+      { key: "rescue", label: t("catRescue"), dot: "var(--amber)", pill: "amber" },
+      { key: "scan", label: t("catScan"), dot: "var(--text-3)", pill: "neutral" },
+      { key: "config", label: t("catConfig"), dot: "var(--text-3)", pill: "neutral" }
+    ];
+    var catMap = {};
+    cats.forEach(function (c) { catMap[c.key] = c; });
+
+    var entries = (state.ledger && state.ledger.entries) ? state.ledger.entries : [];
+    var q = (state.logSearchQuery || "").trim().toLowerCase();
+    var dateMatched = entries.filter(function (entry) {
+      if (!matchLogDateRange(entry, state.logDateRange)) return false;
+      if (!q) return true;
+      return (entry.title + " " + entry.sub + " " + entry.date + " " + entry.time).toLowerCase().indexOf(q) >= 0;
+    });
+
+    var catSel = $("logCatSelect");
+    catSel.replaceChildren.apply(catSel, cats.map(function (c) {
+      var cnt = c.key === "all" ? dateMatched.length : dateMatched.filter(function (e) { return e.cat === c.key; }).length;
+      var opt = ce("option");
+      opt.value = c.key;
+      opt.textContent = c.label + " (" + cnt + ")";
+      return opt;
+    }));
+    catSel.value = state.logCatFilter;
+    var activeCat = catMap[state.logCatFilter] || cats[0];
+    $("logCatDot").style.background = activeCat.dot;
+    $("logCatWrap").classList.toggle("filtered", state.logCatFilter !== "all");
+
+    document.querySelectorAll("#logDateBar button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-date-range") === state.logDateRange);
+    });
+    $("btnLogSearchClear").style.display = state.logSearchQuery ? "inline-flex" : "none";
+
+    var filtered = dateMatched.filter(function (entry) {
+      return state.logCatFilter === "all" || entry.cat === state.logCatFilter;
+    });
+
+    var dateOrder = [];
+    var groupsMap = {};
+    filtered.forEach(function (entry) {
+      if (!groupsMap[entry.date]) { groupsMap[entry.date] = []; dateOrder.push(entry.date); }
+      groupsMap[entry.date].push(entry);
+    });
+    dateOrder.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+
+    var todayKey = todayDateStr();
+    if (dateOrder.length > 0 && Object.keys(state.logExpandedDates).length === 0) {
+      state.logExpandedDates[dateOrder[0] || todayKey] = true;
+    }
+
+    var forceExpand = Boolean(q || state.logDateRange === "today");
+    var allExpanded = dateOrder.length > 0 && dateOrder.every(function (d) { return forceExpand || Boolean(state.logExpandedDates[d]); });
+    var togAllBtn = $("btnToggleAllLogDates");
+    togAllBtn.textContent = allExpanded ? t("collapseAll") : t("expandAll");
+    togAllBtn.disabled = dateOrder.length === 0;
+
+    function clearLogFilters() {
+      state.logCatFilter = "all"; state.logDateRange = "all"; state.logSearchQuery = "";
+      $("logSearchInput").value = "";
+      renderLogsTab();
+    }
+    var totalFreed = filtered.reduce(function (acc, e) { return acc + (e.freedMB || 0); }, 0);
+    var summaryBar = $("logFilterSummary");
+    summaryBar.replaceChildren(ce("span", null, t("logSummary", { d: dateOrder.length, c: filtered.length }) + (totalFreed > 0 ? t("logSummaryFreed", { mb: fmtMB(totalFreed) }) : "")));
+    if (state.logCatFilter !== "all" || state.logDateRange !== "all" || q) {
+      summaryBar.appendChild(cb("btn-xs", t("resetFilter"), clearLogFilters));
+    }
+
+    var box = $("logGroupsBox");
+    if (dateOrder.length === 0) {
+      var emp = ce("div", "log-empty-card");
+      emp.append(ce("div", null, t("logsEmpty")), cb("btn-soft", t("showAllLogs"), clearLogFilters));
+      box.replaceChildren(emp);
+      return;
+    }
+
+    box.replaceChildren.apply(box, dateOrder.map(function (dateKey) {
+      var list = groupsMap[dateKey];
+      var dayFreed = list.reduce(function (acc, e) { return acc + (e.freedMB || 0); }, 0);
+      var isOpen = forceExpand || Boolean(state.logExpandedDates[dateKey]);
+
+      var group = ce("section", "log-date-group");
+      var headBtn = cb("log-date-head", null, function () { state.logExpandedDates[dateKey] = !isOpen; renderLogsTab(); });
+      headBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+
+      var left = ce("span", "log-date-left");
+      var arrow = ce("span", null, isOpen ? "▾" : "▸"); arrow.style.color = "var(--text-3)"; arrow.style.width = "12px";
+      left.append(arrow, ce("span", null, formatLogDateLabel(dateKey)));
+
+      var right = ce("span", "log-date-right");
+      if (dayFreed > 0) right.appendChild(ce("span", "tag-pill emerald mono", "-" + fmtMB(dayFreed)));
+      right.appendChild(ce("span", "tag-pill neutral mono", String(list.length)));
+
+      headBtn.append(left, right);
+      group.appendChild(headBtn);
+
+      if (isOpen) {
+        var body = ce("div", "log-date-body");
+        body.replaceChildren.apply(body, list.map(function (entry) {
+          var meta = catMap[entry.cat] || catMap.config;
+          var item = ce("div", "tl-item");
+          var main = ce("div", "tl-main");
+          var bd = ce("div"); bd.style.minWidth = "0";
+          var metaRow = ce("div", "tl-meta-row");
+          metaRow.append(ce("span", "tag-pill " + meta.pill, meta.label), ce("span", "tl-title", entry.title));
+          bd.append(metaRow, ce("div", "tl-sub", entry.sub));
+          main.append(ce("span", "tag-pill neutral mono", entry.time), bd);
+          item.append(ce("span", "tl-dot cat-" + entry.cat), main);
+
+          if (entry.recoveryTargetID) {
+            item.appendChild(cb("btn-xs emerald", t("frLocate"), function () { postToNative({ action: "revealRecoveryApp", targetID: entry.recoveryTargetID }); }));
+          } else if (entry.freedMB > 0) {
+            var fr = ce("span", "mb-pill idle mono", "-" + fmtMB(entry.freedMB)); fr.style.flexShrink = "0";
+            item.appendChild(fr);
+          }
+          return item;
+        }));
+        group.appendChild(body);
+      }
+      return group;
+    }));
+  }
+
+  function syncThresholdControls(val, skipInputIfFocused) {
+    var clamped = Math.min(500, Math.max(50, Math.round(val)));
+    var pct = (((clamped - 50) / 450) * 100).toFixed(2) + "%";
+    var slider = $("thresholdSlider");
+    var input = $("thresholdInput");
+    slider.value = String(clamped);
+    slider.style.setProperty("--th-pct", pct);
+    if (!skipInputIfFocused || document.activeElement !== input) {
+      input.value = String(clamped);
+    }
+  }
+
+  function renderSettingsTab() {
+    var p = state.preferences;
+    syncThresholdControls(p.dynamicThresholdMB || 50, true);
+    function setSw(id, on, dis) {
+      var el = $(id);
+      el.className = "switch" + (on ? " on" : "");
+      el.setAttribute("aria-checked", on ? "true" : "false");
+      el.disabled = Boolean(dis);
+    }
+    setSw("swSkipConfirm", p.skipConfirm);
+    setSw("swDockSafe", p.includeDockInDefaultSafe);
+    setSw("swRemember", p.rememberSelection);
+    setSw("swMenuBar", p.menuBarResidencyEnabled);
+    setSw("swHideDock", p.hideDockIcon, !p.menuBarResidencyEnabled);
+    setSw("swLaunchLogin", p.launchAtLoginEnabled);
+    setSw("swHideHost", p.hideRealHostnameByDefault);
+
+    $("advBodyWrap").style.display = state.advOpen ? "block" : "none";
+    $("advArrow").textContent = state.advOpen ? t("collapseView") : t("expandView");
+  }
+
+  function renderAll() {
+    var snap = currentSnapshot();
+    applyThemeAndStaticI18n();
+
+    var unavailBar = $("unavailableBanner");
+    if (snap && !snap.available) {
+      unavailBar.classList.add("show");
+      $("unavailableText").textContent = snap.unavailableReason || "系统核心指标采集失败，当前已禁用操作。";
+    } else {
+      unavailBar.classList.remove("show");
+    }
+
+    renderSidebarAndModals(snap);
+    renderOverview(snap);
+    renderTargetsTab(snap);
+    renderRescueTab(snap);
+    renderLogsTab();
+    renderSettingsTab();
+  }
+
+  function switchTab(tab, opts) {
+    opts = opts || {};
+    state.activeTab = tab;
+    state.openMoreId = null;
+    document.querySelectorAll(".nav-btn").forEach(function (b) {
+      var act = (b.getAttribute("data-tab") === tab);
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", act ? "true" : "false");
+      b.setAttribute("tabindex", act ? "0" : "-1");
+      if (act && opts.focusNav) b.focus();
+    });
+    document.querySelectorAll(".tab-pane").forEach(function (p) {
+      var act = (p.id === "tab-" + tab);
+      p.classList.toggle("active", act);
+      if (act && !opts.keepScroll) {
+        var scroller = p.querySelector(".page-scroll, .home-scroll");
+        if (scroller) scroller.scrollTop = 0;
+      }
+    });
+  }
+
+  function openDialogModal(modalId, focusBtnId) {
+    state.lastFocusEl = document.activeElement;
+    $(modalId).classList.add("open");
+    var btn = $(focusBtnId);
+    if (btn) setTimeout(function () { btn.focus(); }, 10);
+  }
+
+  function closeDialogModal(modalId) {
+    var modal = $(modalId);
+    if (!modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    if (state.lastFocusEl && typeof state.lastFocusEl.focus === "function") {
+      state.lastFocusEl.focus();
+    }
+    state.lastFocusEl = null;
+  }
+
+  function trapModalTab(e, modalId) {
+    var modal = $(modalId);
+    if (!modal.classList.contains("open") || e.key !== "Tab") return false;
+    var focusables = Array.prototype.slice.call(modal.querySelectorAll("button:not([disabled]), [tabindex]:not([tabindex='-1'])"));
+    if (focusables.length === 0) return false;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus(); return true;
+    }
+    if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus(); return true;
+    }
+    return false;
+  }
+
+  function executeTargets(ids, mode, actionOverrides) {
+    if (!ids || ids.length === 0 || state.isRunning) return;
+    postToNative({
+      action: "requestExecute",
+      mode: mode,
+      ids: ids,
+      actionOverrides: actionOverrides || {}
+    });
+  }
+
+  function runBatchClean() {
+    var snap = currentSnapshot();
+    var items = tier1SelectedItems(snap);
+    if (items.length === 0) {
+      showToast(t("notRunningMsg"));
+      return;
+    }
+    var ids = [];
+    var overrides = {};
+    items.forEach(function (it) {
+      ids.push(it.id);
+      if (it.tier !== "safe") {
+        overrides[it.id] = getBatchAction(it);
+      }
+    });
+    executeTargets(ids, "batch", overrides);
+  }
+
+  function showFloatResult(title, sub, isWarn, opts) {
+    opts = opts || {};
+    var b = $("floatResultBanner");
+    b.className = "float-result-banner show" + (isWarn ? " warn" : "");
+    $("frTitle").textContent = title;
+    $("frSub").textContent = sub;
+    $("frIconBox").textContent = isWarn ? "!" : "✓";
+
+    var reopenBtn = $("frReopenBtn");
+    if (opts.reopenTargetID) {
+      reopenBtn.style.display = "inline-flex";
+      reopenBtn.onclick = function () {
+        b.classList.remove("show");
+        postToNative({ action: "reopenApp", targetID: opts.reopenTargetID });
+      };
+    } else {
+      reopenBtn.style.display = "none";
+    }
+
+    var actBtn = $("frActionBtn");
+    if (opts.recoveryTargetID) {
+      actBtn.style.display = "inline-flex";
+      actBtn.onclick = function () { postToNative({ action: "revealRecoveryApp", targetID: opts.recoveryTargetID }); };
+    } else {
+      actBtn.style.display = "none";
+    }
+
+    clearTimeout(state.bannerTimer);
+    if (!isWarn) {
+      state.bannerTimer = setTimeout(function () { b.classList.remove("show"); }, opts.reopenTargetID ? 8500 : 5200);
+    }
+  }
+
+  function renderUpdateModal(res) {
+    state.lastUpdateResult = res;
+    var cur = res.currentVersion || "1.0.0";
+    $("updCurrVal").textContent = "v" + cur + " (Universal)";
+    var lv = $("updModalLatestVal");
+    var actionBtn = $("updActionBtn");
+    if (!res.ok) {
+      if (res.notPublishedYet) {
+        $("updModalTitle").textContent = t("updNotPubTitle");
+        $("updModalDesc").textContent = t("updNotPubDesc", { v: cur });
+        lv.textContent = t("updPending");
+      } else {
+        $("updModalTitle").textContent = t("updErrTitle");
+        $("updModalDesc").textContent = t("updErrDesc", { err: res.error || "offline" });
+        lv.textContent = t("updOffline");
+      }
+      lv.style.color = "var(--pill-amber-fg)";
+      $("updModalNote").textContent = t("updNoteDefault");
+      actionBtn.textContent = t("gotoRelease");
+      actionBtn.onclick = function () {
+        closeDialogModal("updateModal");
+        postToNative({ action: "openReleasePage", url: res.releaseURL || "" });
+      };
+    } else if (res.hasUpdate) {
+      $("updModalTitle").textContent = t("updNewTitle", { v: res.latestVersion });
+      $("updModalDesc").textContent = t("updNewDesc", { v: res.latestVersion });
+      lv.textContent = t("updAvail", { v: res.latestVersion });
+      lv.style.color = "var(--pill-cyan-fg)";
+      $("updModalNote").textContent = res.notes || t("updNoteDefault");
+      actionBtn.textContent = t("gotoRelease");
+      actionBtn.onclick = function () {
+        closeDialogModal("updateModal");
+        postToNative({ action: "openReleasePage", url: res.releaseURL || "" });
+      };
+    } else {
+      $("updModalTitle").textContent = t("updLatestTitle");
+      $("updModalDesc").textContent = t("updLatestDesc", { v: cur });
+      lv.textContent = t("updSynced", { v: res.latestVersion || cur });
+      lv.style.color = "var(--pill-emerald-fg)";
+      $("updModalNote").textContent = t("updNoteDefault");
+      actionBtn.textContent = t("knowBtn");
+      actionBtn.onclick = function () { closeDialogModal("updateModal"); };
+    }
+    openDialogModal("updateModal", "updCloseBtn");
+  }
+
+  // Drag & Drop Zone Registration
+  [1, 2].forEach(function (tierNum) {
+    var zone = $("tier" + tierNum + "Zone");
+    zone.addEventListener("dragover", function (e) {
+      if (!state.draggedId) return;
+      e.preventDefault();
+      zone.classList.add("drag-over");
+    });
+    zone.addEventListener("dragleave", function (e) {
+      if (!zone.contains(e.relatedTarget)) zone.classList.remove("drag-over");
+    });
+    zone.addEventListener("drop", function (e) {
+      e.preventDefault();
+      zone.classList.remove("drag-over");
+      var id = state.draggedId || (e.dataTransfer && e.dataTransfer.getData("text/plain"));
+      var snap = currentSnapshot();
+      var found = snap ? snap.targets.find(function (x) { return x.id === id; }) : null;
+      if (found && found.tier !== "repair" && (isInTier1(found) ? 1 : 2) !== tierNum) {
+        moveTier(found, tierNum);
+      }
+    });
+  });
+
+  // Event Listeners
+  document.addEventListener("click", function () {
+    if (state.openMoreId) { state.openMoreId = null; renderAll(); }
+  });
+
+  var navOrder = ["overview", "targets", "rescue", "logs", "settings"];
+  document.querySelectorAll(".nav-btn").forEach(function (b) {
+    b.onclick = function () { switchTab(b.getAttribute("data-tab")); };
+  });
+  $("primaryNavMenu").addEventListener("keydown", function (e) {
+    var idx = navOrder.indexOf(state.activeTab);
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault(); switchTab(navOrder[(idx + 1) % navOrder.length], { focusNav: true });
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault(); switchTab(navOrder[(idx - 1 + navOrder.length) % navOrder.length], { focusNav: true });
+    } else if (e.key === "Home") {
+      e.preventDefault(); switchTab(navOrder[0], { focusNav: true });
+    } else if (e.key === "End") {
+      e.preventDefault(); switchTab(navOrder[navOrder.length - 1], { focusNav: true });
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (trapModalTab(e, "posterModal") || trapModalTab(e, "updateModal")) return;
+    if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey) {
+      var n = Number(e.key);
+      if (n >= 1 && n <= 5) {
+        e.preventDefault(); switchTab(navOrder[n - 1], { focusNav: true });
+      }
+    } else if (e.key === "Escape") {
+      closeDialogModal("posterModal");
+      closeDialogModal("updateModal");
+      if (state.openMoreId) { state.openMoreId = null; renderAll(); }
+    }
+  });
+
+  $("btnRetryAvail").onclick = function () { state.pendingScanToast = true; postToNative({ action: "refresh" }); };
+  $("btnHomeRescan").onclick = function () { state.pendingScanToast = true; postToNative({ action: "refresh" }); };
+  $("btnTargetsRescan").onclick = function () { state.pendingScanToast = true; postToNative({ action: "refresh" }); };
+  $("btnHeroRefresh").onclick = runBatchClean;
+  $("btnRunBatchTargets").onclick = runBatchClean;
+
+  $("btnHomeGoTargets").onclick = function () { switchTab("targets"); };
+  $("btnOverviewGoTargets").onclick = function () { switchTab("targets"); };
+  function focusRescueCards(ids) {
+    switchTab("rescue");
+    renderAll();
+    if (!ids || ids.length === 0) return;
+    var firstMatched = null;
+    document.querySelectorAll(".rescue-card").forEach(function (el) {
+      if (ids.indexOf(el.getAttribute("data-target-id")) >= 0) {
+        if (!firstMatched) firstMatched = el;
+        el.classList.add("highlight-focus");
+        setTimeout(function () { el.classList.remove("highlight-focus"); }, 3000);
+      }
+    });
+    if (firstMatched) firstMatched.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  $("btnSymLag").onclick = function () {
+    switchTab("targets");
+    renderAll();
+    var lagIDs = ["quicklook", "sogou_input", "apple_scim"];
+    document.querySelectorAll("#tier1List .t-row").forEach(function (el) {
+      if (lagIDs.indexOf(el.getAttribute("data-target-id")) >= 0) {
+        el.classList.add("highlight-focus");
+        setTimeout(function () { el.classList.remove("highlight-focus"); }, 3000);
+      }
+    });
+    setTimeout(function () { $("tier1Zone").scrollIntoView({ behavior: "smooth", block: "start" }); }, 20);
+    showToast(t("symLagToast"));
+  };
+  $("btnSymFinder").onclick = function () { focusRescueCards(["finder"]); };
+  $("btnSymMenubar").onclick = function () { focusRescueCards(["control_center", "system_ui_server"]); };
+  $("btnSymClip").onclick = function () { focusRescueCards(["pboard"]); };
+  $("btnSidebarGuard").onclick = function () {
+    state.forbiddenOpen = true;
+    renderAll();
+    switchTab("targets", { keepScroll: true });
+    setTimeout(function () { $("tier3Box").scrollIntoView({ behavior: "smooth", block: "start" }); }, 30);
+  };
+  $("btnToggleForbidden").onclick = function () { state.forbiddenOpen = !state.forbiddenOpen; renderAll(); };
+  $("btnToggleInlineIgnored").onclick = function () { state.inlineIgnoredOpen = !state.inlineIgnoredOpen; renderAll(); };
+  $("btnToggleShowBelow").onclick = function () { state.showBelowThreshold = !state.showBelowThreshold; renderAll(); };
+
+  $("btnResetTiers").onclick = function () {
+    state.selectionInitialized = false;
+    state.forbiddenOpen = false;
+    state.inlineIgnoredOpen = false;
+    showToast(t("toastResetTiers"));
+    postToNative({ action: "recordConfigLog", title: t("logResetTitle"), sub: t("logResetSub") });
+    updatePreferences({ tier1CustomKeys: [], tier1ExcludedBuiltinIDs: [], tier1BatchActions: {}, autoLockedOnceKeys: [], hasSavedSelection: false, savedSelectedTargetIDs: [] });
+  };
+
+  $("btnPrivacyEye").onclick = function () {
+    postToNative({ action: "toggleHostname", reveal: !state.hostnameRevealed });
+  };
+
+  $("frDetailBtn").onclick = function () {
+    $("floatResultBanner").classList.remove("show");
+    switchTab("logs");
+  };
+  $("frCloseBtn").onclick = function () {
+    $("floatResultBanner").classList.remove("show");
+  };
+
+  $("btnOpenSharePoster").onclick = function () { openDialogModal("posterModal", "posterCloseBtn"); };
+  $("posterCloseBtn").onclick = function () { closeDialogModal("posterModal"); };
+  $("posterDoneBtn").onclick = function () { closeDialogModal("posterModal"); };
+  $("posterCopyBtn").onclick = function () { postToNative({ action: "copySharePosterText" }); };
+
+  $("btnCopyReport").onclick = function () { postToNative({ action: "copySanitizedReport" }); };
+  $("btnSettingsCopyReport").onclick = function () { postToNative({ action: "copySanitizedReport" }); };
+
+  document.querySelectorAll("#themeChipGroup button").forEach(function (b) {
+    b.onclick = function () { updatePreferences({ themeMode: b.getAttribute("data-theme-val") }); };
+  });
+  document.querySelectorAll("#langChipGroup button").forEach(function (b) {
+    b.onclick = function () { updatePreferences({ languageMode: b.getAttribute("data-lang-val") }); };
+  });
+
+  $("swSkipConfirm").onclick = function () { updatePreferences({ skipConfirm: !state.preferences.skipConfirm }); };
+  $("swDockSafe").onclick = function () {
+    var nextVal = !state.preferences.includeDockInDefaultSafe;
+    if (nextVal) state.selected.add("dock"); else state.selected.delete("dock");
+    updatePreferences({
+      includeDockInDefaultSafe: nextVal,
+      hasSavedSelection: state.preferences.rememberSelection ? true : state.preferences.hasSavedSelection,
+      savedSelectedTargetIDs: state.preferences.rememberSelection ? Array.from(state.selected) : state.preferences.savedSelectedTargetIDs
+    });
+  };
+  $("swRemember").onclick = function () { updatePreferences({ rememberSelection: !state.preferences.rememberSelection }); };
+  $("swMenuBar").onclick = function () {
+    var nextMenu = !state.preferences.menuBarResidencyEnabled;
+    updatePreferences({ menuBarResidencyEnabled: nextMenu, hideDockIcon: nextMenu ? state.preferences.hideDockIcon : false });
+  };
+  $("swHideDock").onclick = function () {
+    if (!state.preferences.menuBarResidencyEnabled) return;
+    updatePreferences({ hideDockIcon: !state.preferences.hideDockIcon });
+  };
+  $("swLaunchLogin").onclick = function () { updatePreferences({ launchAtLoginEnabled: !state.preferences.launchAtLoginEnabled }); };
+  $("btnOpenLoginItems").onclick = function () { postToNative({ action: "openLoginItemsSettings" }); };
+  $("swHideHost").onclick = function () { updatePreferences({ hideRealHostnameByDefault: !state.preferences.hideRealHostnameByDefault }); };
+  $("btnToggleAdvanced").onclick = function () { state.advOpen = !state.advOpen; renderSettingsTab(); };
+  $("btnCopyUrlSafe").onclick = function () { postToNative({ action: "copyPresetURL", preset: "safe" }); };
+  $("btnCopyUrlFinder").onclick = function () { postToNative({ action: "copyPresetURL", preset: "finder" }); };
+
+  var thSlider = $("thresholdSlider");
+  var thInput = $("thresholdInput");
+  thSlider.addEventListener("input", function () {
+    var val = Math.min(500, Math.max(50, Number(this.value) || 50));
+    state.preferences.dynamicThresholdMB = val;
+    syncThresholdControls(val, false);
+    renderTargetsTab(currentSnapshot());
+  });
+  thSlider.addEventListener("change", function () {
+    var val = Math.min(500, Math.max(50, Number(this.value) || 50));
+    updatePreferences({ dynamicThresholdMB: val });
+  });
+  thInput.addEventListener("focus", function () { this.select(); });
+  thInput.addEventListener("input", function () {
+    var cleaned = this.value.replace(/[^\d]/g, "");
+    if (cleaned !== this.value) this.value = cleaned;
+  });
+  function commitThresholdInput() {
+    var raw = thInput.value.trim();
+    if (!raw) { syncThresholdControls(state.preferences.dynamicThresholdMB || 50, false); return; }
+    var num = parseInt(raw, 10);
+    if (isNaN(num)) { syncThresholdControls(state.preferences.dynamicThresholdMB || 50, false); return; }
+    var clamped = Math.min(500, Math.max(50, num));
+    if (num !== clamped) showToast(t("toastThreshClamp", { v: clamped }));
+    syncThresholdControls(clamped, false);
+    updatePreferences({ dynamicThresholdMB: clamped });
+  }
+  thInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); commitThresholdInput(); thInput.blur(); }
+    else if (e.key === "Escape") { syncThresholdControls(state.preferences.dynamicThresholdMB || 50, false); thInput.blur(); }
+  });
+  thInput.addEventListener("blur", commitThresholdInput);
+
+  $("logCatSelect").addEventListener("change", function () {
+    state.logCatFilter = this.value || "all";
+    renderLogsTab();
+  });
+  document.querySelectorAll("#logDateBar button").forEach(function (b) {
+    b.onclick = function () { state.logDateRange = b.getAttribute("data-date-range"); renderLogsTab(); };
+  });
+  $("logSearchInput").addEventListener("input", function () {
+    state.logSearchQuery = this.value;
+    renderLogsTab();
+  });
+  $("btnLogSearchClear").onclick = function () {
+    state.logSearchQuery = "";
+    $("logSearchInput").value = "";
+    renderLogsTab();
+  };
+  $("btnToggleAllLogDates").onclick = function () {
+    var entries = (state.ledger && state.ledger.entries) ? state.ledger.entries : [];
+    var q = (state.logSearchQuery || "").trim().toLowerCase();
+    var dates = [];
+    entries.forEach(function (entry) {
+      if (!matchLogDateRange(entry, state.logDateRange)) return;
+      if (state.logCatFilter !== "all" && entry.cat !== state.logCatFilter) return;
+      if (q && (entry.title + " " + entry.sub + " " + entry.date + " " + entry.time).toLowerCase().indexOf(q) < 0) return;
+      if (dates.indexOf(entry.date) < 0) dates.push(entry.date);
+    });
+    var allOpen = dates.length > 0 && dates.every(function (d) { return Boolean(state.logExpandedDates[d]); });
+    dates.forEach(function (d) { state.logExpandedDates[d] = !allOpen; });
+    renderLogsTab();
+  };
+
+  $("btnCheckUpdate").onclick = function () {
+    var btn = this;
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $("btnCheckUpdateIcon").classList.add("spin-anim");
+    $("btnCheckUpdateTxt").textContent = t("checkingUpdate");
+    clearTimeout(state.updateCheckTimer);
+    state.updateCheckTimer = setTimeout(function () {
+      btn.disabled = false;
+      $("btnCheckUpdateIcon").classList.remove("spin-anim");
+      $("btnCheckUpdateTxt").textContent = t("checkUpdate");
+    }, 8000);
+    postToNative({ action: "checkForUpdates" });
+  };
+  $("updCloseBtn").onclick = function () {
+    closeDialogModal("updateModal");
+  };
+
+  // Native -> JS Callbacks
+  window.__onSnapshot = function (payload) {
+    state.payload = payload;
+    if (payload && payload.preferences) state.preferences = payload.preferences;
+    if (payload && payload.ledger) state.ledger = payload.ledger;
+    if (payload && !payload.isStalePreInjected) {
+      document.documentElement.dataset.hydrated = "1";
+      if (state.pendingScanToast) {
+        state.pendingScanToast = false;
+        if (payload.snapshot && payload.snapshot.available) showToast(t("toastRescan"));
+      }
+    }
+    if (payload && payload.snapshot) {
+      initializeSelectionIfNeeded(payload.snapshot);
+    }
+    renderAll();
+  };
+
+  window.__onPreferences = function (prefs) {
+    if (!prefs) return;
+    state.preferences = prefs;
+    if (currentSnapshot()) initializeSelectionIfNeeded(currentSnapshot());
+    renderAll();
+  };
+
+  window.__onLedger = function (ledger) {
+    if (!ledger) return;
+    state.ledger = ledger;
+    renderAll();
+  };
+
+  window.__onExecutionStarted = function () {
+    state.isRunning = true;
+    renderAll();
+  };
+
+  window.__onProgress = function (ev) {
+    if (ev && ev.message && state.isRunning) {
+      $("heroStatusText").textContent = ev.message;
+    }
+  };
+
+  window.__onDone = function (done) {
+    state.isRunning = false;
+    if (done && done.ledger) state.ledger = done.ledger;
+    if (done && done.afterSnapshot && state.payload) {
+      state.payload = {
+        appVersion: state.payload.appVersion,
+        builtinRuleCount: state.payload.builtinRuleCount,
+        isStalePreInjected: false,
+        ruleLoadSource: state.payload.ruleLoadSource,
+        ruleRejectionReason: state.payload.ruleRejectionReason,
+        defaultHostName: state.payload.defaultHostName,
+        preferences: state.preferences,
+        ledger: state.ledger,
+        snapshot: done.afterSnapshot
+      };
+      initializeSelectionIfNeeded(done.afterSnapshot);
+    }
+    renderAll();
+    if (!done) return;
+
+    var hasComp = Boolean(done.hasComparableResult);
+    var deltaMB = hasComp ? (done.deltaRSSMiB || 0) : 0;
+    var allSteps = (done.targetSteps && done.targetSteps.length ? done.targetSteps : done.steps) || [];
+    var firstStep = allSteps[0];
+    var nothingDone = (done.completedCount === 0);
+    var hasFailed = (done.failedCount > 0);
+    var hasIssues = (done.failedCount > 0 || done.skippedCount > 0);
+    var isWarn = nothingDone || hasIssues;
+
+    var title;
+    if (nothingDone) {
+      title = hasFailed ? t("doneFailTitle") : t("doneSkipTitle");
+    } else if (hasIssues) {
+      title = t("doneBatchPartial");
+    } else if (done.mode === "repair") {
+      title = t("doneRescueTitle");
+    } else if (done.mode === "singleQuit") {
+      title = t("doneQuitTitle");
+    } else if (done.mode === "singleRestart") {
+      title = t("doneRestartTitle");
+    } else {
+      title = t("doneBatchTitle");
+    }
+
+    var sub;
+    if (nothingDone && firstStep && firstStep.message) {
+      sub = firstStep.message;
+    } else if (hasIssues) {
+      sub = t("bannerPartial", { c: done.completedCount, s: done.skippedCount, f: done.failedCount });
+    } else if (hasComp) {
+      if (deltaMB < -0.05) sub = t("bannerFreed", { mb: fmtMB(-deltaMB) });
+      else if (deltaMB > 0.05) sub = t("bannerGain", { mb: fmtMB(deltaMB) });
+      else sub = t("bannerNoComp", { c: done.completedCount });
+    } else {
+      sub = t("bannerNoComp", { c: done.completedCount });
+    }
+
+    var reopenID = (done.mode === "singleQuit" && firstStep && firstStep.canUndoReopen) ? firstStep.targetID : null;
+    var recStep = allSteps.find(function (s) { return s.hasRecoveryAction; });
+    showFloatResult(title, sub, isWarn, {
+      reopenTargetID: reopenID,
+      recoveryTargetID: recStep ? recStep.targetID : null
+    });
+  };
+
+  window.__onHostnameReveal = function (info) {
+    if (!info) return;
+    state.hostnameRevealed = Boolean(info.revealed);
+    state.revealedHostName = info.revealed ? info.displayName : null;
+    $("btnPrivacyEye").setAttribute("aria-pressed", state.hostnameRevealed ? "true" : "false");
+    renderSidebarAndModals(currentSnapshot());
+    if (info.revealed && !info.isDefaultVisible) showToast(t("eyeShown"));
+  };
+
+  window.__onUpdateCheckResult = function (res) {
+    clearTimeout(state.updateCheckTimer);
+    var btn = $("btnCheckUpdate");
+    btn.disabled = false;
+    $("btnCheckUpdateIcon").classList.remove("spin-anim");
+    $("btnCheckUpdateTxt").textContent = t("checkUpdate");
+    if (!res) return;
+    renderUpdateModal(res);
+  };
+
+  window.__onURLRoute = function (route) {
+    if (!route) return;
+    var snap = currentSnapshot();
+    if (route.kind === "openTab") {
+      var tabMap = {
+        home: "overview",
+        overview: "overview",
+        status: "overview",
+        targets: "targets",
+        repair: "rescue",
+        rescue: "rescue",
+        logs: "logs",
+        settings: "settings"
+      };
+      var targetTab = tabMap[route.tab] || "overview";
+      if (route.subtab === "protected") {
+        targetTab = "targets";
+        state.forbiddenOpen = true;
+      } else if (route.subtab === "logs") {
+        targetTab = "logs";
+      }
+      switchTab(targetTab);
+      if (route.subtab === "protected") {
+        renderAll();
+      }
+      return;
+    }
+    if (route.kind === "prepareRefresh" && snap) {
+      var nextSel = new Set();
+      var req = Array.isArray(route.targetIDs) ? route.targetIDs : [];
+      if (req.length > 0) {
+        snap.targets.forEach(function (x) {
+          if (x.tier !== "repair" && !x.hasMultiCopyConflict && req.indexOf(x.id) >= 0) nextSel.add(x.id);
+        });
+      }
+      if (nextSel.size === 0 && route.presetSafe) {
+        tier1AllItems(snap).forEach(function (x) {
+          if (x.tier === "safe" && x.running && !(x.id === "dock" && !state.preferences.includeDockInDefaultSafe)) nextSel.add(x.id);
+        });
+      }
+      state.selected = nextSel;
+      state.selectionInitialized = true;
+      switchTab(route.tab === "overview" ? "overview" : "targets");
+      renderAll();
+      return;
+    }
+    if (route.kind === "prepareRepair") {
+      focusRescueCards(route.focusTargetID ? [route.focusTargetID] : []);
+    }
+  };
+
+  window.__onNotice = function (notice) {
+    if (!notice) return;
+    if (notice.resetRunning) {
+      state.isRunning = false;
+      renderAll();
+    }
+    showToast(notice.message || "");
+  };
+
+  var initTab = (window.__RESILKY_PRELOAD__ && window.__RESILKY_PRELOAD__.initialTab) || "overview";
+  if (["overview", "targets", "rescue", "logs", "settings"].indexOf(initTab) < 0) initTab = "overview";
+  switchTab(initTab);
+  if (window.__RESILKY_PRELOAD__) {
+    window.__onSnapshot(window.__RESILKY_PRELOAD__);
+  } else {
+    renderAll();
+  }
+  postToNative({ action: "ready" });
+})();
+</script>
+</body>
+</html>

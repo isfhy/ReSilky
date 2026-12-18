@@ -1,0 +1,40 @@
+name: Bug Report / 问题反馈
+description: Report a bug or unexpected behavior in ReSilky (please attach sanitized health report only).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue. Please use **Copy Report** inside ReSilky (`Activity` or `Settings` tab) and verify no private hostnames or command arguments are pasted.
+
+  - type: input
+    id: app_version
+    attributes:
+      label: ReSilky Version / 版本号
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS Version & Architecture / 系统版本与芯片架构
+      placeholder: "e.g. macOS 15.2 (arm64 Apple Silicon)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / 问题描述与复现步骤
+      placeholder: "Describe the steps to reproduce and what you expected vs. what actually happened."
+    validations:
+      required: true
+
+  - type: textarea
+    id: sanitized_report
+    attributes:
+      label: Sanitized Health Report (Optional) / 脱敏体检报告（可选）
+      description: Paste output from ReSilky's "Copy Sanitized Report" button. Do NOT include real hostnames or private paths.
+      render: text
