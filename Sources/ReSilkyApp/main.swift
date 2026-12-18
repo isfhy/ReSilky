@@ -194,10 +194,8 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
                 autosaveFrame: false
             )
             dashboard.dashboardDelegate = roundDelegate
-            weak let w = dashboard.underlyingWindow
-            weak let wv = dashboard.underlyingWebView
-            weakWindows.append({ w })
-            weakWebViews.append({ wv })
+            weakWindows.append({ [weak w = dashboard.underlyingWindow] in w })
+            weakWebViews.append({ [weak wv = dashboard.underlyingWebView] in wv })
 
             var didFinishNav = false
             dashboard.onDidFinishNavigation = {
