@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,6 +18,15 @@ if [[ ! "${APP_BUILD}" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
   echo "ERROR: Invalid RESILKY_BUILD_NUMBER: ${APP_BUILD}" >&2
   exit 1
 fi
+CF_SHORT_VERSION="$(python3 - "${APP_VERSION}" <<'PY'
+import sys
+core = sys.argv[1].split("-", 1)[0]
+parts = core.split(".")
+while len(parts) < 3:
+    parts.append("0")
+print(".".join(parts[:3]))
+PY
+)"
 mkdir -p "${STAGING_ROOT}"
 if [[ ! -w "${STAGING_ROOT}" ]]; then
   echo "ERROR: Staging root is not writable: ${STAGING_ROOT}" >&2
@@ -394,9 +404,11 @@ cat > "${STAGING_APP}/Contents/Info.plist" <<EOF
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>${APP_VERSION}</string>
+  <string>${CF_SHORT_VERSION}</string>
   <key>CFBundleVersion</key>
   <string>${APP_BUILD}</string>
+  <key>ReSilkyDisplayVersion</key>
+  <string>${APP_VERSION}</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
@@ -465,7 +477,11 @@ PY
 
 echo "[8/8] Running staging bundle selftests (--selftest-json & --selftest-lifecycle)..."
 "${FAT_BIN}" --selftest-json > "${RUN_DIR}/selftest.json"
-"${FAT_BIN}" --selftest-lifecycle > "${RUN_DIR}/lifecycle.json"
+if ! "${FAT_BIN}" --selftest-lifecycle > "${RUN_DIR}/lifecycle.json"; then
+  echo "ERROR: Staging --selftest-lifecycle failed:" >&2
+  cat "${RUN_DIR}/lifecycle.json" >&2 || true
+  exit 1
+fi
 python3 - "${RUN_DIR}/selftest.json" "${RUN_DIR}/lifecycle.json" <<'PY'
 import json, sys
 

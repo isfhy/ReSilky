@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -117,8 +118,11 @@ if os.path.lexists(abs_out):
         allowed_existing = {
             ".resilky_export_marker", "Package.swift", "README.md", "README.zh-CN.md",
             "LICENSE", "TRADEMARKS.md", "CONTRIBUTING.md", "SECURITY.md", ".gitignore",
-            "Sources", "assets", "tests", "rules", "scripts", ".github", ".git"
+            "Sources", "assets", "tests", "rules", "scripts", ".github"
         }
+        if ".git" in entries:
+            print(f"ERROR: Refusing --clean on directory containing .git repository: {abs_out}", file=sys.stderr)
+            sys.exit(1)
         has_marker = os.path.isfile(os.path.join(abs_out, ".resilky_export_marker")) or (
             os.path.isfile(os.path.join(abs_out, "Package.swift"))
             and os.path.isfile(os.path.join(abs_out, "TRADEMARKS.md"))
@@ -203,14 +207,23 @@ if [[ ${VERIFY} -eq 1 ]]; then
     cd "${VERIFY_TMP}"
     bash scripts/test_all.sh --full
     bash scripts/package_dmg.sh
-    VSCAN_ARGS=()
     if [[ -n "${EXTRA_PATTERNS_FILE}" ]]; then
-      VSCAN_ARGS+=(--extra-patterns-file "${EXTRA_PATTERNS_FILE}")
+      bash scripts/privacy_scan.sh --bundle --extra-patterns-file "${EXTRA_PATTERNS_FILE}" "${VERIFY_TMP}/ReSilky.app"
+    else
+      bash scripts/privacy_scan.sh --bundle "${VERIFY_TMP}/ReSilky.app"
     fi
-    bash scripts/privacy_scan.sh "${VSCAN_ARGS[@]}" "${VERIFY_TMP}/ReSilky.app"
+    ZIP_MATCHES=("${VERIFY_TMP}"/dist/ReSilky-*-universal.zip)
+    if [[ ${#ZIP_MATCHES[@]} -ne 1 || ! -f "${ZIP_MATCHES[0]}" ]]; then
+      echo "ERROR: Expected exactly 1 ZIP archive in ${VERIFY_TMP}/dist" >&2
+      exit 1
+    fi
     mkdir -p "${VERIFY_TMP}/.zip_inspect"
-    ditto -xk "${VERIFY_TMP}/dist/ReSilky-1.0.0-universal.zip" "${VERIFY_TMP}/.zip_inspect"
-    bash scripts/privacy_scan.sh "${VSCAN_ARGS[@]}" "${VERIFY_TMP}/.zip_inspect/ReSilky.app"
+    ditto -xk "${ZIP_MATCHES[0]}" "${VERIFY_TMP}/.zip_inspect"
+    if [[ -n "${EXTRA_PATTERNS_FILE}" ]]; then
+      bash scripts/privacy_scan.sh --bundle --extra-patterns-file "${EXTRA_PATTERNS_FILE}" "${VERIFY_TMP}/.zip_inspect/ReSilky.app"
+    else
+      bash scripts/privacy_scan.sh --bundle "${VERIFY_TMP}/.zip_inspect/ReSilky.app"
+    fi
   )
   rm -rf "${VERIFY_TMP}"
   trap - EXIT

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """
 Generate Apple HIG compliant ReSilky app icon assets from a source artwork PNG.
 Produces:
   - <out-dir>/AppIcon-1024.png  (1024x1024 RGBA sRGB master with 824x824 n=4.6 squircle & soft shadow)
-  - <out-dir>/AppIcon.icns      (slim <= 230 KB macOS multi-resolution .icns verified with iconutil)
+  - <out-dir>/AppIcon.icns      (compressed target ~230 KB, hard budget <= 500,000 B macOS multi-resolution .icns verified with iconutil)
 """
 
 import argparse

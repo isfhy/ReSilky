@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STRICT_TREE=0
+BUNDLE_MODE=0
+ALLOW_APPLICATIONS_SYMLINK=0
 TARGET_DIR=""
 EXTRA_PATTERNS_FILE="${RESILKY_PRIVACY_PATTERNS_FILE:-}"
 
@@ -10,6 +13,14 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --strict-tree)
       STRICT_TREE=1
+      shift
+      ;;
+    --bundle)
+      BUNDLE_MODE=1
+      shift
+      ;;
+    --allow-applications-symlink)
+      ALLOW_APPLICATIONS_SYMLINK=1
       shift
       ;;
     --extra-patterns-file)
@@ -21,7 +32,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      echo "Usage: $0 [--strict-tree] [--extra-patterns-file <path>] [target_dir]"
+      echo "Usage: $0 [--strict-tree | --bundle [--allow-applications-symlink]] [--extra-patterns-file <path>] [target_dir]"
       exit 0
       ;;
     *)
@@ -35,6 +46,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ ${STRICT_TREE} -eq 1 && ${BUNDLE_MODE} -eq 1 ]]; then
+  echo "ERROR: --strict-tree and --bundle are mutually exclusive" >&2
+  exit 1
+fi
 
 if [[ -z "${TARGET_DIR}" ]]; then
   TARGET_DIR="${ROOT_DIR}"
@@ -52,7 +68,7 @@ fi
 
 TARGET_DIR="$(cd "${TARGET_DIR}" && pwd)"
 
-python3 - "${TARGET_DIR}" "${STRICT_TREE}" "${EXTRA_PATTERNS_FILE}" <<'PY'
+python3 - "${TARGET_DIR}" "${STRICT_TREE}" "${BUNDLE_MODE}" "${ALLOW_APPLICATIONS_SYMLINK}" "${EXTRA_PATTERNS_FILE}" <<'PY'
 import os
 import re
 import socket
@@ -60,7 +76,9 @@ import sys
 
 root = sys.argv[1]
 strict_tree = sys.argv[2] == "1"
-extra_patterns_file = sys.argv[3]
+bundle_mode = sys.argv[3] == "1"
+allow_apps_symlink = sys.argv[4] == "1"
+extra_patterns_file = sys.argv[5]
 
 # Construct sensitive literals dynamically so this scanner contains zero raw sensitive strings.
 FORBIDDEN_TOP_ITEMS = {
@@ -213,9 +231,9 @@ ALLOWED_TOP_ITEMS = set(WHITELIST_FILES) | set(WHITELIST_DIRS) | {".git"}
 BINARY_EXTENSIONS = {".png", ".icns", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf"}
 BINARY_FORBIDDEN_BYTES = [
     ("binary_volume_path", (chr(47) + "Volumes" + chr(47)).encode("ascii")),
-    ("binary_user_home", (chr(47) + "Users" + chr(47)).encode("ascii")),
     ("binary_private_key", b"PRIVATE KEY-----"),
 ]
+BINARY_USER_HOME_RE = re.compile((chr(47) + "Users" + chr(47) + r"([A-Za-z0-9._-]+)").encode("ascii"))
 for skind, sneedle in SENSITIVE_PATTERNS:
     if len(sneedle) >= 4:
         BINARY_FORBIDDEN_BYTES.append(("binary_" + skind, sneedle.encode("utf-8")))
@@ -234,6 +252,10 @@ def check_file(full_path, rel_path):
         for kind, needle in BINARY_FORBIDDEN_BYTES:
             if needle in raw:
                 violations.append((rel_path, 0, kind, f"binary asset contains {kind}"))
+        for m in BINARY_USER_HOME_RE.finditer(raw):
+            uname = m.group(1).decode("ascii", errors="ignore").lower()
+            if uname not in ALLOWED_TEST_USERS:
+                violations.append((rel_path, 0, "binary_user_home", f"binary asset contains user home path: {uname}"))
         return
 
     try:
@@ -310,9 +332,72 @@ def collect_dir_files(base_dir, rel_prefix):
             results.append((full, rel))
     return results
 
+def collect_bundle_files(scan_root):
+    results = []
+    app_roots = []
+    if scan_root.endswith(".app") or os.path.isfile(os.path.join(scan_root, "Contents", "Info.plist")):
+        app_roots.append(scan_root)
+
+    for dirpath, dirnames, filenames in os.walk(scan_root, followlinks=False):
+        kept_dirs = []
+        for d in sorted(dirnames):
+            full_d = os.path.join(dirpath, d)
+            rel_d = os.path.relpath(full_d, scan_root)
+            if os.path.islink(full_d):
+                target = os.readlink(full_d)
+                if allow_apps_symlink and rel_d == "Applications" and target == (chr(47) + "Applications"):
+                    continue
+                violations.append((rel_d, 0, "unexpected_symlink", f"disallowed symlink in bundle: {rel_d} -> {target}"))
+                continue
+            if d in FORBIDDEN_WALK_NAMES or d == ".git":
+                violations.append((rel_d, 0, "forbidden_dir", f"forbidden directory present in artifact: {d}"))
+                continue
+            if d.endswith(".app") and os.path.isfile(os.path.join(full_d, "Contents", "Info.plist")):
+                app_roots.append(full_d)
+            kept_dirs.append(d)
+        dirnames[:] = kept_dirs
+
+        for f in sorted(filenames):
+            full_f = os.path.join(dirpath, f)
+            rel_f = os.path.relpath(full_f, scan_root)
+            if os.path.islink(full_f):
+                target = os.readlink(full_f)
+                if allow_apps_symlink and rel_f == "Applications" and target == (chr(47) + "Applications"):
+                    continue
+                violations.append((rel_f, 0, "unexpected_symlink", f"disallowed symlink in bundle: {rel_f} -> {target}"))
+                continue
+            if f in FORBIDDEN_WALK_NAMES:
+                violations.append((rel_f, 0, "forbidden_file", f"forbidden file present in artifact: {f}"))
+                continue
+            results.append((full_f, rel_f))
+
+    required_app_files = [
+        "Contents/Info.plist",
+        "Contents/MacOS/ReSilky",
+        "Contents/Resources/ui.html",
+        "Contents/Resources/builtin_rules.json",
+        "Contents/Resources/AppIcon.icns",
+        "Contents/Resources/LICENSE",
+        "Contents/Resources/LICENSE-MIT",
+    ]
+    for app_dir in sorted(set(app_roots)):
+        app_rel_prefix = "" if app_dir == scan_root else os.path.relpath(app_dir, scan_root)
+        for req in required_app_files:
+            rp = os.path.join(app_dir, req)
+            rel_req = os.path.join(app_rel_prefix, req) if app_rel_prefix else req
+            if not os.path.isfile(rp):
+                violations.append((rel_req, 0, "missing_required_bundle_item", f"required app bundle file missing: {rel_req}"))
+            elif os.stat(rp).st_size <= 0:
+                violations.append((rel_req, 0, "empty_required_bundle_file", f"required app bundle file is empty: {rel_req}"))
+    return results
+
 files_to_scan = []
 
-if strict_tree:
+if bundle_mode:
+    files_to_scan = collect_bundle_files(root)
+    if not files_to_scan:
+        violations.append((".", 0, "empty_bundle_scan", "bundle scan found 0 files"))
+elif strict_tree:
     required_paths = WHITELIST_FILES + WHITELIST_DIRS + [
         "Sources/ReSilkyCore/Execution/SafeExecutor.swift",
         "Sources/ReSilkyApp/Resources/ui.html",
@@ -356,6 +441,9 @@ else:
 for full_path, rel_path in files_to_scan:
     check_file(full_path, rel_path)
 
+if not files_to_scan:
+    violations.append((".", 0, "zero_files_scanned", "privacy scan read 0 files"))
+
 if violations:
     print(f"PRIVACY_SCAN_FAILED ({len(violations)} issue(s)):", file=sys.stderr)
     for rel_path, lineno, kind, detail in violations:
@@ -363,5 +451,6 @@ if violations:
         print(f"  - [{kind}] {loc} -> {detail}", file=sys.stderr)
     sys.exit(1)
 
-print(f"PRIVACY_SCAN_PASSED (scanned {len(files_to_scan)} files, strict_tree={strict_tree})")
+mode_name = "bundle" if bundle_mode else ("strict_tree" if strict_tree else "repo")
+print(f"PRIVACY_SCAN_PASSED (mode={mode_name}, scanned {len(files_to_scan)} files, strict_tree={strict_tree})")
 PY

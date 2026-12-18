@@ -148,30 +148,82 @@ public final class MacOSSessionChecker: SystemSessionChecking, @unchecked Sendab
         lock.unlock()
     }
 
+    private static func strictBool(_ raw: Any?) -> Bool? {
+        guard let raw else { return nil }
+        let cfObj = raw as CFTypeRef
+        guard CFGetTypeID(cfObj) == CFBooleanGetTypeID(),
+              let flag = raw as? Bool else {
+            return nil
+        }
+        return flag
+    }
+
+    private static func strictUInt32(_ raw: Any?) -> UInt32? {
+        guard let raw else { return nil }
+        let cfObj = raw as CFTypeRef
+        guard CFGetTypeID(cfObj) != CFBooleanGetTypeID(),
+              let num = raw as? NSNumber else {
+            return nil
+        }
+        let val = num.int64Value
+        guard val >= 0, val <= Int64(UInt32.max) else {
+            return nil
+        }
+        return UInt32(val)
+    }
+
+    public static func evaluateSessionDictionary(
+        _ dict: [String: Any]?,
+        callerUID: UInt32
+    ) -> (consoleSessionID: UInt32, isScreenLocked: Bool) {
+        guard let dict, !dict.isEmpty, callerUID > 0 else {
+            return (0, true)
+        }
+
+        var consoleID: UInt32 = 0
+        for key in ["kCGSSessionAuditIDKey", "kSCSecuritySessionID", kCGSessionConsoleSetKey as String] {
+            if let raw = dict[key] {
+                guard let parsed = strictUInt32(raw), parsed > 0 else {
+                    return (0, true)
+                }
+                consoleID = parsed
+                break
+            }
+        }
+        guard consoleID > 0 else {
+            return (0, true)
+        }
+
+        let onConsoleRaw = dict[kCGSessionOnConsoleKey as String] ?? dict["kCGSSessionOnConsoleKey"]
+        guard let onConsole = strictBool(onConsoleRaw), onConsole else {
+            return (consoleID, true)
+        }
+
+        if let loginRaw = dict[kCGSessionLoginDoneKey as String] {
+            guard let loginDone = strictBool(loginRaw), loginDone else {
+                return (consoleID, true)
+            }
+        }
+
+        if let lockedRaw = dict["CGSSessionScreenIsLocked"] {
+            guard let screenLocked = strictBool(lockedRaw), !screenLocked else {
+                return (consoleID, true)
+            }
+        }
+
+        if let uidRaw = dict[kCGSessionUserIDKey as String] ?? dict["kCGSSessionUserIDKey"] {
+            guard let sessionUID = strictUInt32(uidRaw), sessionUID == callerUID else {
+                return (consoleID, true)
+            }
+        }
+
+        return (consoleID, false)
+    }
+
     public func currentSessionState() -> SystemSessionState {
         let uid = Darwin.getuid()
-        var consoleID: UInt32 = 0
-        var isLocked = true // Fail-Closed when CGSession dictionary is unreadable
-
-        if let dict = CGSessionCopyCurrentDictionary() as? [String: Any] {
-            if let num = (dict["kCGSSessionAuditIDKey"] as? NSNumber)
-                ?? (dict["kSCSecuritySessionID"] as? NSNumber)
-                ?? (dict[kCGSessionConsoleSetKey as String] as? NSNumber) {
-                consoleID = num.uint32Value
-            }
-            let onConsole = (dict[kCGSessionOnConsoleKey as String] as? Bool)
-                ?? (dict["kCGSSessionOnConsoleKey"] as? Bool)
-                ?? false
-            let loginDone = (dict[kCGSessionLoginDoneKey as String] as? Bool) ?? true
-            let screenLocked = (dict["CGSSessionScreenIsLocked"] as? Bool) ?? false
-            let sessionUIDMatches: Bool
-            if let sUID = (dict[kCGSessionUserIDKey as String] as? NSNumber) ?? (dict["kCGSSessionUserIDKey"] as? NSNumber) {
-                sessionUIDMatches = (sUID.uint32Value == uid)
-            } else {
-                sessionUIDMatches = true
-            }
-            isLocked = !onConsole || !loginDone || screenLocked || !sessionUIDMatches
-        }
+        let dict = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let eval = Self.evaluateSessionDictionary(dict, callerUID: uid)
 
         lock.lock()
         let epoch = wakeEpochValue
@@ -179,8 +231,8 @@ public final class MacOSSessionChecker: SystemSessionChecking, @unchecked Sendab
 
         return SystemSessionState(
             callerUID: uid,
-            consoleSessionID: consoleID,
-            isScreenLocked: isLocked,
+            consoleSessionID: eval.consoleSessionID,
+            isScreenLocked: eval.isScreenLocked,
             wakeEpoch: epoch
         )
     }

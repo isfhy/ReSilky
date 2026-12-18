@@ -21,7 +21,7 @@ body:
     attributes:
       label: Suggested Tier / 建议分级
       options:
-        - "safe (stateless background daemon / input method, zero visible window disruption)"
+        - "safe (stateless background daemon / input method / system UI helper; at most a brief sub-second screen flash for Dock)"
         - "optional (utility helper, default unchecked, graceful quit & reopen)"
         - "repair (quick rescue only, single-click with strong confirmation)"
     validations:

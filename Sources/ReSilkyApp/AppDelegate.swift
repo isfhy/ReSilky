@@ -1140,6 +1140,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         isUndoReopen: Bool,
         targetID: String
     ) {
+        let liveSession = sessionChecker.currentSessionState()
+        guard liveSession.callerUID > 0, !liveSession.isScreenLocked else {
+            sendNotice(win, "warn", manualLaunchDeniedMessage(.sessionInvalidated))
+            return
+        }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = false
         config.allowsRunningApplicationSubstitution = false
@@ -1256,7 +1261,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
     }
 
     func dashboardDidRequestCheckForUpdates(generation: UInt64) {
-        let currentVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0.0"
+        let currentVer = (Bundle.main.object(forInfoDictionaryKey: "ReSilkyDisplayVersion") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+            ?? "1.0.0"
         let endpoint = URL(string: "https://api.github.com/repos/isfhy/ReSilky/releases/latest")!
         var req = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6.0)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -1310,7 +1317,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                         logSub = "v\(currentVer) " + self.L("已是最新稳定版", "已是最新穩定版", "is up to date")
                     }
                 } else if (result["notPublishedYet"] as? Bool) == true {
-                    logSub = self.L("公开仓库尚未发布首个 Release", "公開倉庫尚未發佈首個 Release", "No public GitHub Release published yet")
+                    logSub = self.L("公开仓库尚未发布正式稳定版（可前往 Releases 查看预发布版本）", "公開倉庫尚未發佈正式穩定版（可前往 Releases 查看預發佈版本）", "No stable GitHub Release published yet (check Releases for pre-releases)")
                 } else {
                     logSub = self.L("离线或网络受限：", "離線或網路受限：", "Offline: ") + ((result["error"] as? String) ?? "")
                 }
@@ -1330,15 +1337,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
     }
 
     private static func isVersion(_ candidate: String, newerThan current: String) -> Bool {
-        let a = candidate.split(separator: ".").compactMap { Int($0.prefix(while: \.isNumber)) }
-        let b = current.split(separator: ".").compactMap { Int($0.prefix(while: \.isNumber)) }
-        let count = max(a.count, b.count)
-        for i in 0..<count {
-            let av = i < a.count ? a[i] : 0
-            let bv = i < b.count ? b[i] : 0
-            if av != bv { return av > bv }
-        }
-        return false
+        AppVersionComparator.isNewer(candidate, than: current)
     }
 
     func dashboardDidRequestOpenReleasePage(urlString: String, generation: UInt64) {

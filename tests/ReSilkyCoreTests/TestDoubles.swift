@@ -375,14 +375,29 @@ final class MockMetricsCollector: SystemMetricsCollecting, @unchecked Sendable {
 final class MockClock: ClockProviding, @unchecked Sendable {
     private let lock = NSLock()
     private var _now: Date
+    private var _mono: Double
 
-    init(now: Date = Date(timeIntervalSince1970: 1_765_800_000)) {
+    init(now: Date = Date(timeIntervalSince1970: 1_765_800_000), monotonicSeconds: Double = 10_000.0) {
         self._now = now
+        self._mono = monotonicSeconds
     }
 
     func advance(by seconds: TimeInterval) {
         lock.lock()
         _now = _now.addingTimeInterval(seconds)
+        _mono += seconds
+        lock.unlock()
+    }
+
+    func advanceWallClockOnly(by seconds: TimeInterval) {
+        lock.lock()
+        _now = _now.addingTimeInterval(seconds)
+        lock.unlock()
+    }
+
+    func advanceMonotonicOnly(by seconds: Double) {
+        lock.lock()
+        _mono += seconds
         lock.unlock()
     }
 
@@ -390,6 +405,12 @@ final class MockClock: ClockProviding, @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return _now
+    }
+
+    func monotonicNow() -> Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return _mono
     }
 
     func sleep(seconds: Double) async {

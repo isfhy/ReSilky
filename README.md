@@ -27,7 +27,7 @@ Unlike heavy "Mac cleaner" suites that run `sudo purge` (destroying filesystem c
 
 2. **Three-Tier Grouping & Compiled Protection Policy (`ReSilkyCore`)**
    - **Tier 3 System Forbidden (7 compiled locks)** (`WindowServer`, `mds_stores`, `loginwindow`, `fileproviderd`, `cloudd`, `bird`, `FileProvider.appex`, `WebKit`, Synology `FinderHelper`/`FinderSync`/`SynologyDriveFileProvider`, headless CLI agents `agy`/`codex`/`claude`, `ReSilky` itself, and root/cross-UID processes): compiled into the binary and permanently untouchable.
-   - **Tier 1 Batch & Tier 2 Manual Single Action**: Tier 1 defaults to 6 built-in safe helpers (users may drag Tier 2 apps in and choose batch quit/restart); Tier 2 covers standalone running third-party apps (including standalone cloud clients), defaulting to standard `NSRunningApplication.terminate()` (so apps handle unsaved prompts; never `SIGTERM`/`SIGINT`/`SIGKILL`), optional single reopen, or always-confirm locks. External JSON rules can only de-escalate, never target primary apps or escalate privileges.
+   - **Tier 1 Batch & Tier 2 Manual Single Action**: Tier 1 defaults to 6 built-in safe helpers (users may drag Tier 2 apps in and choose batch quit/restart); Tier 2 discovers standalone third-party `.app` bundles running from `/Applications`, `~/Applications`, or Homebrew Caskroom above the kernel `20 MiB` floor (UI slider filters 50–500 MiB and lets you reveal 20+ MiB apps below the slider), defaulting to standard `NSRunningApplication.terminate()` only (so apps handle unsaved prompts; never `SIGTERM`/`SIGINT`/`SIGKILL`), optional single reopen, or always-confirm locks. External JSON rules can only de-escalate, never target primary apps or escalate privileges.
 
 3. **Synology Drive Four-Factor Fail-Closed `OR` Guardrails**
    - Checks `t0 → t1` CPU (`> 1.0%`), disk I/O (`> 0` bytes), `daemon.log` readability, and 60s write cooldown. If **any** signal is active or missing, Synology Drive is skipped immediately — never force-killed and never touching `FinderHelper` / `FinderSync`.
@@ -81,7 +81,7 @@ Prebuilt Universal `.dmg` / `.zip` releases are currently ad-hoc signed rather t
 
 | URL | Behavior |
 | :--- | :--- |
-| `resilky://`, `resilky://open`, or `resilky://overview` | Bring ReSilky to front on Overview |
+| `resilky://`, `resilky://open`, `resilky://home`, or `resilky://overview` | Bring ReSilky to front on Overview |
 | `resilky://targets` or `resilky://cleanup` | Jump to Targets |
 | `resilky://rescue` | Jump to Quick Rescue |
 | `resilky://logs` | Jump to Activity Logs |

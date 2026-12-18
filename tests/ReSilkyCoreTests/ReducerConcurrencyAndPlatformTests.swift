@@ -440,4 +440,26 @@ struct ReducerConcurrencyAndPlatformTests {
         #expect(HardwareModelMapper.genericDisplayName(forHwModel: "MacBookPro18,1") == "MacBook Pro (Apple Silicon)")
         #expect(HardwareModelMapper.genericDisplayName(forHwModel: "Mac19,9") == "Mac (Apple Silicon)")
     }
+
+    @Test("SemVer 预发布版本号比较顺序正确且自测路径自动脱敏用户目录")
+    func semVerPreReleaseOrderingAndSelfTestPathSanitization() {
+        #expect(AppVersionComparator.isNewer("1.0.0-rc.2", than: "1.0.0-rc.1"))
+        #expect(AppVersionComparator.isNewer("1.0.0-rc.10", than: "1.0.0-rc.2"))
+        #expect(AppVersionComparator.isNewer("1.0.0", than: "1.0.0-rc.1"))
+        #expect(AppVersionComparator.isNewer("1.0.1", than: "1.0.0-rc.1"))
+        #expect(!AppVersionComparator.isNewer("1.0.0-rc.1", than: "1.0.0"))
+        #expect(!AppVersionComparator.isNewer("1.0.0-rc.1", than: "1.0.0-rc.1"))
+
+        let homeURL = URL(fileURLWithPath: "/Users/alice/Applications/Demo.app")
+        #expect(SelfTestRunner.sanitizeBundleURLForSelfTest(homeURL, homeDirectory: "/Users/alice") == "~/Applications/Demo.app")
+
+        let otherUserURL = URL(fileURLWithPath: "/Users/bob/Applications/Demo.app")
+        #expect(SelfTestRunner.sanitizeBundleURLForSelfTest(otherUserURL, homeDirectory: "/Users/alice") == "~/Applications/Demo.app")
+
+        let volURL = URL(fileURLWithPath: "/").appendingPathComponent("Volumes/ExternalDisk/Apps/Demo.app")
+        #expect(SelfTestRunner.sanitizeBundleURLForSelfTest(volURL, homeDirectory: "/Users/alice") == "<volume>/Apps/Demo.app")
+
+        let sysAppsURL = URL(fileURLWithPath: "/Applications/Safari.app")
+        #expect(SelfTestRunner.sanitizeBundleURLForSelfTest(sysAppsURL, homeDirectory: "/Users/alice") == "/Applications/Safari.app")
+    }
 }

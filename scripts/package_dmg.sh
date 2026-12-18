@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -49,7 +50,7 @@ if [[ -z "${VERSION}" ]]; then
   VERSION="$(python3 - "${PLIST_PATH}" <<'PY'
 import plistlib, sys
 plist = plistlib.load(open(sys.argv[1], "rb"))
-print(plist.get("CFBundleShortVersionString", "1.0.0"))
+print(plist.get("ReSilkyDisplayVersion") or plist.get("CFBundleShortVersionString", "1.0.0"))
 PY
 )"
 fi
@@ -121,6 +122,21 @@ cp -p "${GUIDE_SRC}" "${DMG_STAGE}/安装前必看（首次打开指引）.html"
 cp -p "${ROOT_DIR}/LICENSE" "${DMG_STAGE}/LICENSE"
 ln -s /Applications "${DMG_STAGE}/Applications"
 
+LOCAL_PATTERNS_FILE=""
+if [[ -n "${RESILKY_PRIVACY_PATTERNS_FILE:-}" && -f "${RESILKY_PRIVACY_PATTERNS_FILE}" ]]; then
+  LOCAL_PATTERNS_FILE="${RESILKY_PRIVACY_PATTERNS_FILE}"
+elif [[ -f "${ROOT_DIR}/../docs/local_privacy_patterns.txt" ]]; then
+  LOCAL_PATTERNS_FILE="${ROOT_DIR}/../docs/local_privacy_patterns.txt"
+elif [[ -f "${ROOT_DIR}/docs/local_privacy_patterns.txt" ]]; then
+  LOCAL_PATTERNS_FILE="${ROOT_DIR}/docs/local_privacy_patterns.txt"
+fi
+
+if [[ -n "${LOCAL_PATTERNS_FILE}" ]]; then
+  bash "${ROOT_DIR}/scripts/privacy_scan.sh" --bundle --allow-applications-symlink --extra-patterns-file "${LOCAL_PATTERNS_FILE}" "${DMG_STAGE}"
+else
+  bash "${ROOT_DIR}/scripts/privacy_scan.sh" --bundle --allow-applications-symlink "${DMG_STAGE}"
+fi
+
 DMG_NAME="ReSilky-${VERSION}-universal.dmg"
 ZIP_NAME="ReSilky-${VERSION}-universal.zip"
 DMG_PATH="${OUT_DIR}/${DMG_NAME}"
@@ -154,6 +170,11 @@ ZIP_VERIFY_DIR="${RUN_DIR}/zip_verify"
 mkdir -p "${ZIP_VERIFY_DIR}"
 ditto -x -k "${ZIP_PATH}" "${ZIP_VERIFY_DIR}"
 codesign --verify --deep --strict "${ZIP_VERIFY_DIR}/ReSilky.app"
+if [[ -n "${LOCAL_PATTERNS_FILE}" ]]; then
+  bash "${ROOT_DIR}/scripts/privacy_scan.sh" --bundle --extra-patterns-file "${LOCAL_PATTERNS_FILE}" "${ZIP_VERIFY_DIR}/ReSilky.app"
+else
+  bash "${ROOT_DIR}/scripts/privacy_scan.sh" --bundle "${ZIP_VERIFY_DIR}/ReSilky.app"
+fi
 
 echo "=== [4/4] Generating and verifying SHA256SUMS.txt ==="
 (

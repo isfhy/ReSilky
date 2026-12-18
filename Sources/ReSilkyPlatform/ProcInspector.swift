@@ -235,9 +235,9 @@ public struct ProcInspector: ProcessInspecting {
         return rusageV4.ri_phys_footprint
     }
 
-    public static func countDirectChildWebKitProcesses(parentPID: Int32 = Darwin.getpid()) -> Int {
+    public static func countDirectChildWebKitProcessesOrThrow(parentPID: Int32 = Darwin.getpid()) throws -> Int {
         let helper = ProcInspector()
-        guard let pids = try? helper.fetchAllPIDs() else { return 0 }
+        let pids = try helper.fetchAllPIDs()
         var count = 0
         for pid in pids where pid > 0 {
             guard let bsd = helper.readBSDInfo(pid: pid),
@@ -251,9 +251,13 @@ public struct ProcInspector: ProcessInspecting {
         return count
     }
 
-    public static func currentUserWebKitProcessSnapshot(uid: UInt32 = Darwin.getuid()) -> (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) {
+    public static func countDirectChildWebKitProcesses(parentPID: Int32 = Darwin.getpid()) -> Int {
+        (try? countDirectChildWebKitProcessesOrThrow(parentPID: parentPID)) ?? 0
+    }
+
+    public static func currentUserWebKitProcessSnapshotOrThrow(uid: UInt32 = Darwin.getuid()) throws -> (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) {
         let helper = ProcInspector()
-        guard let pids = try? helper.fetchAllPIDs() else { return ([], []) }
+        let pids = try helper.fetchAllPIDs()
         var webContent: Set<Int32> = []
         var allWebKit: Set<Int32> = []
         for pid in pids where pid > 0 {
@@ -269,6 +273,10 @@ public struct ProcInspector: ProcessInspecting {
             }
         }
         return (webContent, allWebKit)
+    }
+
+    public static func currentUserWebKitProcessSnapshot(uid: UInt32 = Darwin.getuid()) -> (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) {
+        (try? currentUserWebKitProcessSnapshotOrThrow(uid: uid)) ?? ([], [])
     }
 
     public static func currentUserWebKitProcessIDs(uid: UInt32 = Darwin.getuid()) -> Set<Int32> {

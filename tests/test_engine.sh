@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,13 +27,17 @@ test -f "${APP_BUNDLE}/Contents/Resources/LICENSE-MIT"
 test -f "${APP_BUNDLE}/Contents/Resources/LICENSE"
 plutil -lint "${APP_BUNDLE}/Contents/Info.plist"
 python3 - "${APP_BUNDLE}/Contents/Info.plist" <<'PY'
-import plistlib, sys
+import plistlib, re, sys
 plist = plistlib.load(open(sys.argv[1], "rb"))
 schemes = [s for entry in plist.get("CFBundleURLTypes", []) for s in entry.get("CFBundleURLSchemes", [])]
 assert "resilky" in schemes, f"Missing resilky:// URL scheme in Info.plist: {schemes}"
+short_ver = plist.get("CFBundleShortVersionString", "")
+assert re.match(r"^[0-9]+\.[0-9]+\.[0-9]+$", short_ver), f"CFBundleShortVersionString must be X.Y.Z: {short_ver}"
+display_ver = plist.get("ReSilkyDisplayVersion", "")
+assert display_ver, f"Missing ReSilkyDisplayVersion in Info.plist"
 copyright_str = plist.get("NSHumanReadableCopyright", "")
 assert copyright_str and "imFei" in copyright_str, f"Missing or invalid NSHumanReadableCopyright: {copyright_str}"
-print("URL Scheme & Copyright registration OK:", schemes, "|", copyright_str)
+print("URL Scheme, Version & Copyright registration OK:", schemes, "|", short_ver, "|", display_ver, "|", copyright_str)
 PY
 
 SRC_HASH="$(shasum -a 256 "${ROOT_DIR}/rules/builtin_rules.json" | awk '{print $1}')"

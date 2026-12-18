@@ -75,6 +75,34 @@ public enum HardwareModelMapper {
 }
 
 public enum SelfTestRunner {
+    public static func sanitizeBundleURLForSelfTest(
+        _ url: URL,
+        homeDirectory: String = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+    ) -> String {
+        let stdPath = url.standardizedFileURL.path
+        let cleanHome = homeDirectory.hasSuffix("/") && homeDirectory.count > 1
+            ? String(homeDirectory.dropLast())
+            : homeDirectory
+        if !cleanHome.isEmpty && (stdPath == cleanHome || stdPath.hasPrefix(cleanHome + "/")) {
+            return "~" + String(stdPath.dropFirst(cleanHome.count))
+        }
+        if stdPath.hasPrefix("/Users/") {
+            let suffix = stdPath.dropFirst("/Users/".count)
+            if let slashIdx = suffix.firstIndex(of: "/") {
+                return "~" + String(suffix[slashIdx...])
+            }
+            return "~"
+        }
+        if stdPath.hasPrefix("/Volumes/") {
+            let suffix = stdPath.dropFirst("/Volumes/".count)
+            if let slashIdx = suffix.firstIndex(of: "/") {
+                return "<volume>" + String(suffix[slashIdx...])
+            }
+            return "<volume>"
+        }
+        return stdPath
+    }
+
     private static func i18nDict(_ entry: RuleI18nEntry) -> [String: String] {
         [
             "impactNote": entry.impactNote,
@@ -141,7 +169,7 @@ public enum SelfTestRunner {
                 "tier": t.tier.rawValue
             ]
             if let bid = t.bundleIdentifier { d["bundleIdentifier"] = bid }
-            if let url = t.boundBundleURL { d["boundBundleURL"] = url.absoluteString }
+            if let url = t.boundBundleURL { d["boundBundlePath"] = sanitizeBundleURLForSelfTest(url) }
             if let hint = t.bundlePathHint { d["bundlePathHint"] = hint }
             if let elapsed = t.maxElapsedSeconds { d["maxElapsedSeconds"] = elapsed }
             return d

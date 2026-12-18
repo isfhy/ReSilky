@@ -903,4 +903,67 @@ struct GuardrailAndExecutionTests {
             #expect(report.summary.hasComparableResult == false)
         }
     }
+
+    @Test("群晖 t0 单调时钟紧贴计数器采样，前置采样耗时 0.5s 绝不稀释 1.2% 繁忙 CPU")
+    func synologyT0BoundToCounterReadResistsPreSamplingDelay() async throws {
+        final class SlowMetricsCollector: SystemMetricsCollecting, @unchecked Sendable {
+            let clock: MockClock
+            let inner = MockMetricsCollector()
+            init(clock: MockClock) { self.clock = clock }
+            func collectMetrics(from processes: [ProcessIdentity]) -> SnapshotAvailability {
+                clock.advance(by: 0.5)
+                return inner.collectMetrics(from: processes)
+            }
+            func collectMetrics(from processes: [ProcessIdentity], runtimeSamples: [Int32: ProcessRuntimeSample]) -> SnapshotAvailability {
+                clock.advance(by: 0.5)
+                return inner.collectMetrics(from: processes, runtimeSamples: runtimeSamples)
+            }
+        }
+
+        let catalog = try TestFixtures.loadBuiltinCatalog()
+        let synologyBundle = URL(fileURLWithPath: "/Users/test/Library/Application Support/SynologyDrive/SynologyDrive.app")
+        let uiSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.synology.CloudStationUI", teamIdentifier: "X85BAK35Y4")
+        let uiProc = ProcessIdentity(
+            pid: 4500, ppid: 1, uid: 501, startTimeSec: 1000, startTimeUsec: 1,
+            execPath: "\(synologyBundle.path)/Contents/MacOS/cloud-drive-ui",
+            bundleURL: synologyBundle, bundleIdentifier: "com.synology.CloudStationUI", signature: uiSig,
+            rusage: TestFixtures.rusage(pid: 4500, rssMiB: 240, executableName: "cloud-drive-ui")
+        )
+        let d0 = TestFixtures.rusage(pid: 4501, startSec: 1000, startUsec: 2, cpuNs: 100_000_000)
+        let d1 = TestFixtures.rusage(pid: 4501, startSec: 1000, startUsec: 2, cpuNs: 112_000_000) // +12ms over 1.0s = 1.2% > 1.0%
+
+        let clock = MockClock()
+        let calmLog = SynologyLogStat(status: .available, modificationDate: clock.now().addingTimeInterval(-180), inode: 77, sizeBytes: 1024)
+        let probe = MockGuardrailProbe()
+        probe.setLogStat(calmLog)
+        let inspector = MockProcessInspector(userProcesses: [uiProc], synologyDaemons: [d0])
+        let sigVerifier = MockCodeSignatureVerifier()
+        sigVerifier.setRunningSignature(pid: 4500, info: uiSig)
+        sigVerifier.setDiskSignature(url: synologyBundle, info: uiSig)
+        let appDiscovery = MockAppDiscovery()
+        appDiscovery.setInstalledURLs([synologyBundle], forBundleIdentifier: "com.synology.CloudStationUI")
+        let spy = SpyActionController()
+        spy.setAlive(uiProc, alive: true)
+
+        let executor = SafeExecutor(
+            catalog: catalog,
+            processInspector: inspector,
+            signatureVerifier: sigVerifier,
+            guardrailProbe: probe,
+            actionController: spy,
+            appDiscovery: appDiscovery,
+            sessionChecker: MockSessionChecker(),
+            metricsCollector: SlowMetricsCollector(clock: clock),
+            clock: clock
+        )
+
+        _ = await executor.captureSnapshot(windowGeneration: 1)
+        let plan = try await executor.preparePlan(selectedTargetIDs: ["synology_drive"], windowGeneration: 1, sourceIsMainFrame: true).get()
+        // Advance 1.0s between t0 and t1 while CPU rises by 12ms (1.2%)
+        clock.advance(by: 1.0)
+        inspector.setSynologyDaemons([d1])
+        let report = await executor.executePlan(tokenID: plan.token.id, windowGeneration: 1, sourceIsMainFrame: true)
+        #expect(spy.totalActionCount == 0)
+        #expect(report.steps.first?.outcome == .skipped(.synologyDaemonBusyCPU))
+    }
 }

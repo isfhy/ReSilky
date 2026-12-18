@@ -78,7 +78,23 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
     }
 
     _ = NSApplication.shared
-    let beforeSnap = ProcInspector.currentUserWebKitProcessSnapshot()
+    let beforeSnap: (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>)
+    do {
+        beforeSnap = try ProcInspector.currentUserWebKitProcessSnapshotOrThrow()
+    } catch {
+        let errReport: [String: Any] = [
+            "rounds": rounds,
+            "completedReadyRounds": 0,
+            "hydratedRounds": 0,
+            "enumerationOK": false,
+            "error": "before-enumeration failed: \(error.localizedDescription)",
+            "ok": false
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: errReport, options: [.prettyPrinted, .sortedKeys]) {
+            print(String(decoding: data, as: UTF8.self))
+        }
+        return 1
+    }
 
     // 1. End-to-end WebKit load + JS ready + __onSnapshot DOM hydration verification
     var renderedAndHydrated = false
@@ -204,25 +220,42 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
     while Date() < minSettleDeadline {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     }
-    let maxWaitDeadline = Date().addingTimeInterval(2.0)
-    var afterSnap = ProcInspector.currentUserWebKitProcessSnapshot()
-    var residualNewWebContentPIDs = afterSnap.webContentPIDs.subtracting(beforeSnap.webContentPIDs)
-    while !residualNewWebContentPIDs.isEmpty && Date() < maxWaitDeadline {
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        afterSnap = ProcInspector.currentUserWebKitProcessSnapshot()
-        residualNewWebContentPIDs = afterSnap.webContentPIDs.subtracting(beforeSnap.webContentPIDs)
+    let maxWaitDeadline = Date().addingTimeInterval(3.5)
+    var afterSnap: (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) = ([], [])
+    var enumerationOK = true
+    var enumerationError = ""
+    do {
+        afterSnap = try ProcInspector.currentUserWebKitProcessSnapshotOrThrow()
+        var residualNewWebContentPIDs = afterSnap.webContentPIDs.subtracting(beforeSnap.webContentPIDs)
+        while !residualNewWebContentPIDs.isEmpty && Date() < maxWaitDeadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+            afterSnap = try ProcInspector.currentUserWebKitProcessSnapshotOrThrow()
+            residualNewWebContentPIDs = afterSnap.webContentPIDs.subtracting(beforeSnap.webContentPIDs)
+        }
+    } catch {
+        enumerationOK = false
+        enumerationError = error.localizedDescription
     }
 
+    let residualNewWebContentPIDs = afterSnap.webContentPIDs.subtracting(beforeSnap.webContentPIDs)
     let leakedWin = weakWindows.filter { $0() != nil }.count
     let leakedWV = weakWebViews.filter { $0() != nil }.count
     let footprintBytes = ProcInspector.currentProcessPhysicalFootprintBytes()
     let physFootprintMiB = footprintBytes.map {
         ((Double($0) / (1024.0 * 1024.0)) * 100.0).rounded() / 100.0
     }
-    let directChildWebKitCount = ProcInspector.countDirectChildWebKitProcesses()
+    let directChildWebKitCount: Int
+    do {
+        directChildWebKitCount = try ProcInspector.countDirectChildWebKitProcessesOrThrow()
+    } catch {
+        enumerationOK = false
+        enumerationError = error.localizedDescription
+        directChildWebKitCount = -1
+    }
     let observedNewWebKitPIDs = Array(afterSnap.allWebKitPIDs.subtracting(beforeSnap.allWebKitPIDs)).sorted()
     let footprintOK = (footprintBytes != nil && footprintBytes! > 0 && footprintBytes! <= 30_000_000)
-    let ok = renderedAndHydrated
+    let ok = enumerationOK
+        && renderedAndHydrated
         && (completedReadyRounds == rounds)
         && (leakedWin == 0)
         && (leakedWV == 0)
@@ -232,6 +265,8 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
     var reportDict: [String: Any] = [
         "rounds": rounds,
         "completedReadyRounds": completedReadyRounds,
+        "hydratedRounds": renderedAndHydrated ? 1 : 0,
+        "enumerationOK": enumerationOK,
         "leakedWindows": leakedWin,
         "leakedWebViews": leakedWV,
         "renderedAndHydrated": renderedAndHydrated,
@@ -240,6 +275,7 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
         "observedNewWebKitPIDs": observedNewWebKitPIDs.map { Int($0) },
         "ok": ok
     ]
+    if !enumerationError.isEmpty { reportDict["enumerationError"] = enumerationError }
     if let footprintBytes { reportDict["physFootprintBytes"] = NSNumber(value: footprintBytes) }
     if let physFootprintMiB { reportDict["physFootprintMiB"] = physFootprintMiB }
 

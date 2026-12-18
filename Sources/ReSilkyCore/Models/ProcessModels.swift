@@ -269,15 +269,18 @@ public struct SynologyLogStat: Sendable, Equatable {
 
 public struct SynologyBaselineSnapshot: Sendable, Equatable {
     public let capturedAt: Date
+    public let capturedMonotonicSeconds: Double?
     public let logStat: SynologyLogStat
     public let daemonSamples: [ProcessRusagePoint]
 
     public init(
         capturedAt: Date,
+        capturedMonotonicSeconds: Double? = nil,
         logStat: SynologyLogStat,
         daemonSamples: [ProcessRusagePoint]
     ) {
         self.capturedAt = capturedAt
+        self.capturedMonotonicSeconds = capturedMonotonicSeconds
         self.logStat = logStat
         self.daemonSamples = daemonSamples
     }

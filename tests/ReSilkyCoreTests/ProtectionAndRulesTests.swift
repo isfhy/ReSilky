@@ -618,7 +618,12 @@ struct ProtectionAndRulesTests {
         )
 
         _ = await executor.captureSnapshot(windowGeneration: 1)
-        let plan = try await executor.preparePlan(selectedTargetIDs: ["dyn_com_example_tool"], windowGeneration: 1, sourceIsMainFrame: true).get()
+        let plan = try await executor.preparePlan(
+            selectedTargetIDs: ["dyn_com_example_tool"],
+            actionOverrides: ["dyn_com_example_tool": .restart],
+            windowGeneration: 1,
+            sourceIsMainFrame: true
+        ).get()
         let report = await executor.executePlan(tokenID: plan.token.id, windowGeneration: 1, sourceIsMainFrame: true)
         #expect(spy.gracefulTerminatePIDs == [8101])
         #expect(spy.reopenedURLs == [aliasURL])
@@ -965,5 +970,88 @@ struct ProtectionAndRulesTests {
                 appCategoryType: s.cat
             ))
         }
+    }
+
+    @Test("静态规则广谱拦截浏览器/IDE并限死非Apple信号动作角色，动态应用默认仅退出不重开")
+    func broadStaticRuleBlockingAndDefaultQuitOnlyDynamicBehavior() async throws {
+        let builtinData = try Data(contentsOf: TestFixtures.builtinRulesURL())
+
+        // 1. Firefox & VS Code static rules rejected by compiled HardcodedProtectionPolicy
+        for (bid, name, execName) in [
+            ("org.mozilla.firefox", "Firefox", "firefox"),
+            ("com.microsoft.VSCode", "Visual Studio Code", "Electron")
+        ] {
+            let json = """
+            {
+              "schemaVersion": 2,
+              "targets": [
+                {
+                  "id": "bad_primary_\(execName)",
+                  "adapterId": "graceful_quit_reopen",
+                  "tier": "optional",
+                  "defaultChecked": false,
+                  "alwaysShow": false,
+                  "os": { "min": "14.0" },
+                  "identity": {
+                    "bundleId": "\(bid)",
+                    "teamId": "ABCD123456",
+                    "applePlatform": false,
+                    "processes": [{ "role": "main", "relExec": "Contents/MacOS/\(execName)", "onRefresh": "gracefulQuitAndReopen" }]
+                  },
+                  "guards": [],
+                  "thresholdMB": 100,
+                  "i18n": {
+                    "zh-Hans": { "name": "\(name)", "subtitle": "s", "impactNote": "n" },
+                    "zh-Hant": { "name": "\(name)", "subtitle": "s", "impactNote": "n" },
+                    "en": { "name": "\(name)", "subtitle": "s", "impactNote": "n" }
+                  }
+                }
+              ]
+            }
+            """
+            #expect(throws: RuleValidationError.self) {
+                try RuleRegistry.validateAndDecode(data: Data(json.utf8))
+            }
+        }
+
+        // 2. Non-Apple sigterm rule with role changed to "main" rejected
+        let builtinText = try #require(String(data: builtinData, encoding: .utf8))
+        let tamperedRole = builtinText.replacingOccurrences(of: "\"role\": \"inputMethodMain\"", with: "\"role\": \"main\"")
+        #expect(throws: RuleValidationError.self) {
+            try RuleRegistry.validateAndDecode(data: Data(tamperedRole.utf8))
+        }
+
+        // 3. Dynamic target without actionOverride defaults to gracefulQuitOnly (zero reopens)
+        let demoURL = URL(fileURLWithPath: "/Applications/DemoUtility.app")
+        let demoSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.example.demoutil", teamIdentifier: "TEAM222222")
+        let demoProc = ProcessIdentity(
+            pid: 9401, ppid: 1, uid: 501, startTimeSec: 1000, startTimeUsec: 1,
+            execPath: "/Applications/DemoUtility.app/Contents/MacOS/DemoUtility",
+            bundleURL: demoURL, bundleIdentifier: "com.example.demoutil", signature: demoSig,
+            rusage: TestFixtures.rusage(pid: 9401, rssMiB: 150)
+        )
+        let inspector = MockProcessInspector(userProcesses: [demoProc])
+        let sigVerifier = MockCodeSignatureVerifier()
+        sigVerifier.setRunningSignature(pid: 9401, info: demoSig)
+        sigVerifier.setDiskSignature(url: demoURL, info: demoSig)
+        let spy = SpyActionController()
+        spy.setAlive(demoProc, alive: true)
+        spy.configure(onGracefulTerminate: { id in
+            spy.setAlive(id, alive: false)
+            inspector.setUserProcesses([])
+        })
+
+        let executor = SafeExecutor(
+            catalog: try TestFixtures.loadBuiltinCatalog(),
+            processInspector: inspector, signatureVerifier: sigVerifier,
+            guardrailProbe: MockGuardrailProbe(), actionController: spy, appDiscovery: MockAppDiscovery(),
+            sessionChecker: MockSessionChecker(), metricsCollector: MockMetricsCollector(), clock: MockClock()
+        )
+        _ = await executor.captureSnapshot(windowGeneration: 1)
+        let defaultPlan = try await executor.preparePlan(selectedTargetIDs: ["dyn_com_example_demoutil"], windowGeneration: 1, sourceIsMainFrame: true).get()
+        let report = await executor.executePlan(tokenID: defaultPlan.token.id, windowGeneration: 1, sourceIsMainFrame: true)
+        #expect(spy.gracefulTerminatePIDs == [9401])
+        #expect(spy.reopenedURLs.isEmpty)
+        #expect(report.steps.first?.outcome == .quitConfirmedOnly)
     }
 }

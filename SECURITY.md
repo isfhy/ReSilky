@@ -22,7 +22,7 @@ We aim to acknowledge new private reports within **72 hours** and coordinate dis
 
 ### High-Priority Security Scope
 - Bypassing `HardcodedProtectionPolicy` (touching system-forbidden daemons, overriding primary apps via static rules, or sending force-kill signals to third-party apps);
-- Bypassing pre-action 1ms `(pid, uid, startTime, execPath)` + `SecCode` identity verification;
+- Bypassing pre-action live `(pid, uid, startTime, execPath)` + `SecCode` identity recheck, monotonic staleness checks, or pre-action/pre-reopen session validation;
 - Defeating the Synology Drive four-factor Fail-Closed `OR` guardrails or touching `FinderHelper` / `FinderSync` / `FileProvider`;
 - `WKWebView` bridge escapes, non-main-frame message injection, CSP weakening, or `innerHTML` introduction;
 - `resilky://` URL Scheme parameter injection or bypassing manual confirmation;
@@ -54,7 +54,7 @@ We aim to acknowledge new private reports within **72 hours** and coordinate dis
 
 ### 重点关注的安全边界
 - 绕过 `HardcodedProtectionPolicy`（触碰系统绝对禁区、通过静态规则覆写主力软件或向第三方软件发送强杀信号）；
-- 绕过执行前 1ms `(pid, uid, startTime, execPath)` 与 `SecCode` 三层身份复核；
+- 绕过执行前即时 `(pid, uid, startTime, execPath)` 与 `SecCode` 三层身份复核、单调耗时上限校验，或动作/重开前实时会话复验；
 - 破坏 Synology Drive 四重 Fail-Closed `OR` 护栏，或触碰 `FinderHelper` / `FinderSync` / `FileProvider`；
 - `WKWebView` 消息桥接越权、非主框架消息注入、离线 CSP 削弱或引入 `innerHTML`；
 - `resilky://` URL Scheme 注入并绕过人工确认弹窗；

@@ -5,6 +5,7 @@ import Foundation
 public actor SafeExecutor {
     public static let planValiditySeconds: TimeInterval = 120.0
     public static let maxSnapshotAgeSeconds: TimeInterval = 120.0
+    public static let maxPreActionVerificationAgeSeconds: Double = 0.25
 
     private let catalog: RuleCatalog
     private let processInspector: any ProcessInspecting
@@ -20,9 +21,19 @@ public actor SafeExecutor {
     private var latestSnapshotValue: SystemSnapshot?
     private var latestT0Synology: SynologyBaselineSnapshot?
     private var dynamicTargetsByID: [String: DiscoveredAppEntry] = [:]
+    private var recoveryIdentitiesByTargetID: [String: RecoveryIdentityRecord] = [:]
     private var pendingPlans: [UUID: ExecutionPlan] = [:]
     private var consumedPlanIDs: Set<UUID> = []
     private var isExecuting: Bool = false
+
+    private struct RecoveryIdentityRecord {
+        let targetID: String
+        let bundleURL: URL
+        let expectedTeamID: String?
+        let requireApplePlatform: Bool
+        let allowedSigningIDs: Set<String>
+        let allowDynamicSignatureBinding: Bool
+    }
 
     private struct DiscoveredAppEntry {
         let rule: TargetRule
@@ -63,6 +74,9 @@ public actor SafeExecutor {
     public func boundBundleURL(forTargetID id: String) -> URL? {
         if let dyn = dynamicTargetsByID[id] {
             return dyn.bundleURL
+        }
+        if let rec = recoveryIdentitiesByTargetID[id] {
+            return rec.bundleURL
         }
         return latestSnapshotValue?.targets.first(where: { $0.id == id })?.boundBundleURL
     }
@@ -135,11 +149,12 @@ public actor SafeExecutor {
             return snap
         }
 
-        // Capture t0 Synology baseline without blocking
+        // Capture t0 Synology baseline timestamps immediately after sampling counters
         let logStat = guardrailProbe.statSynologyDaemonLog()
         let daemonSamples = processInspector.inspectSynologyDaemons(uid: session.callerUID)
         latestT0Synology = SynologyBaselineSnapshot(
-            capturedAt: now,
+            capturedAt: clock.now(),
+            capturedMonotonicSeconds: clock.monotonicNow(),
             logStat: logStat,
             daemonSamples: daemonSamples
         )
@@ -526,15 +541,36 @@ public actor SafeExecutor {
         return live.callerUID > 0 && !live.isScreenLocked && live == expected
     }
 
+    private func rememberRecoveryIdentity(for planned: PlannedProcessTarget) {
+        guard let url = planned.boundBundleURL?.standardizedFileURL else { return }
+        recoveryIdentitiesByTargetID[planned.targetID] = RecoveryIdentityRecord(
+            targetID: planned.targetID,
+            bundleURL: url,
+            expectedTeamID: planned.expectedTeamID,
+            requireApplePlatform: planned.requireApplePlatform,
+            allowedSigningIDs: planned.allowedSigningIDs,
+            allowDynamicSignatureBinding: planned.allowDynamicSignatureBinding
+        )
+    }
+
+    private func sigVerificationTimedOut(since startMono: Double) -> Bool {
+        let elapsed = clock.monotonicNow() - startMono
+        return !elapsed.isFinite || elapsed < 0 || elapsed > Self.maxPreActionVerificationAgeSeconds
+    }
+
     public func verifyManualLaunchTarget(targetID: String, candidateURL: URL?) -> Result<URL, SkipReason> {
-        let liveSession = sessionChecker.currentSessionState()
-        guard liveSession.callerUID > 0, !liveSession.isScreenLocked else {
+        let initialSession = sessionChecker.currentSessionState()
+        guard initialSession.callerUID > 0, !initialSession.isScreenLocked else {
             return .failure(.sessionInvalidated)
         }
-        guard let resolvedURL = (candidateURL ?? boundBundleURL(forTargetID: targetID))?.standardizedFileURL else {
+        let recorded = recoveryIdentitiesByTargetID[targetID]
+        guard let resolvedURL = (candidateURL ?? recorded?.bundleURL ?? boundBundleURL(forTargetID: targetID))?.standardizedFileURL else {
             return .failure(.notRunning)
         }
         if let rule = catalog.targets.first(where: { $0.id == targetID }) {
+            if let recorded, recorded.bundleURL != resolvedURL {
+                return .failure(.bundleConflictOrUpgrading)
+            }
             let specs = rule.identity.processes.filter { $0.onRefresh != .neverTouch && $0.onRefresh != .observeOnly }
             let allowedSigningIDs = Set(specs.compactMap(\.signingId) + rule.identity.allBundleIDs)
             guard verifyBundleOnDiskMatches(
@@ -546,21 +582,45 @@ public actor SafeExecutor {
             ) else {
                 return .failure(.bundleConflictOrUpgrading)
             }
+            guard isSessionValid(against: initialSession) else {
+                return .failure(.sessionInvalidated)
+            }
             return .success(resolvedURL)
         }
-        guard let diskSig = signatureVerifier.verifyBundleOnDisk(at: resolvedURL), diskSig.isValid else {
+
+        let identityToCheck: RecoveryIdentityRecord
+        if let recorded {
+            identityToCheck = recorded
+        } else if let dynEntry = dynamicTargetsByID[targetID],
+                  let origSig = dynEntry.mainProcess.signature,
+                  origSig.isValid,
+                  let sid = origSig.signingIdentifier,
+                  !sid.isEmpty {
+            identityToCheck = RecoveryIdentityRecord(
+                targetID: targetID,
+                bundleURL: dynEntry.bundleURL.standardizedFileURL,
+                expectedTeamID: origSig.teamIdentifier,
+                requireApplePlatform: origSig.isApplePlatform,
+                allowedSigningIDs: [sid],
+                allowDynamicSignatureBinding: true
+            )
+        } else {
             return .failure(.bundleConflictOrUpgrading)
         }
-        if let dynEntry = dynamicTargetsByID[targetID] {
-            if let mainBid = dynEntry.mainProcess.bundleIdentifier,
-               let sid = diskSig.signingIdentifier,
-               sid != mainBid && sid != dynEntry.bundleID {
-                return .failure(.bundleConflictOrUpgrading)
-            }
-            if let expectedTeam = dynEntry.mainProcess.signature?.teamIdentifier,
-               diskSig.teamIdentifier != expectedTeam {
-                return .failure(.bundleConflictOrUpgrading)
-            }
+
+        guard resolvedURL == identityToCheck.bundleURL,
+              verifyBundleOnDiskMatches(
+                url: resolvedURL,
+                allowedSigningIDs: identityToCheck.allowedSigningIDs,
+                expectedTeamID: identityToCheck.expectedTeamID,
+                requireApple: identityToCheck.requireApplePlatform,
+                allowAdHocIfNoTeamID: identityToCheck.allowDynamicSignatureBinding
+              ) else {
+            return .failure(.bundleConflictOrUpgrading)
+        }
+
+        guard isSessionValid(against: initialSession) else {
+            return .failure(.sessionInvalidated)
         }
         return .success(resolvedURL)
     }
@@ -687,27 +747,43 @@ public actor SafeExecutor {
             }
         }
 
-        // Synology 4-factor Fail-Closed guard (re-sample fresh short window if t0 is missing or stale > 15s)
+        // Synology 4-factor Fail-Closed guard (bind timestamps strictly to counter reads via monotonic clock)
         if rule.adapterId == .synologyFailClosedQuit || rule.guards.contains("synologyFourFactorFailClosed") {
             var effectiveT0 = plan.t0SynologySample
             if let existingT0 = effectiveT0 {
-                let age = clock.now().timeIntervalSince(existingT0.capturedAt)
-                if age < 0 || age > GuardrailEvaluator.maxSampleWindowSeconds {
+                let age: TimeInterval
+                if let t0Mono = existingT0.capturedMonotonicSeconds {
+                    age = clock.monotonicNow() - t0Mono
+                } else {
+                    age = clock.now().timeIntervalSince(existingT0.capturedAt)
+                }
+                if !age.isFinite || age < 0 || age > GuardrailEvaluator.maxSampleWindowSeconds {
+                    let logStat = guardrailProbe.statSynologyDaemonLog()
+                    let daemonSamples = processInspector.inspectSynologyDaemons(uid: plan.token.sessionState.callerUID)
                     effectiveT0 = SynologyBaselineSnapshot(
                         capturedAt: clock.now(),
-                        logStat: guardrailProbe.statSynologyDaemonLog(),
-                        daemonSamples: processInspector.inspectSynologyDaemons(uid: plan.token.sessionState.callerUID)
+                        capturedMonotonicSeconds: clock.monotonicNow(),
+                        logStat: logStat,
+                        daemonSamples: daemonSamples
                     )
                 }
             } else {
+                let logStat = guardrailProbe.statSynologyDaemonLog()
+                let daemonSamples = processInspector.inspectSynologyDaemons(uid: plan.token.sessionState.callerUID)
                 effectiveT0 = SynologyBaselineSnapshot(
                     capturedAt: clock.now(),
-                    logStat: guardrailProbe.statSynologyDaemonLog(),
-                    daemonSamples: processInspector.inspectSynologyDaemons(uid: plan.token.sessionState.callerUID)
+                    capturedMonotonicSeconds: clock.monotonicNow(),
+                    logStat: logStat,
+                    daemonSamples: daemonSamples
                 )
             }
             if let t0 = effectiveT0 {
-                let elapsed = clock.now().timeIntervalSince(t0.capturedAt)
+                let elapsed: TimeInterval
+                if let t0Mono = t0.capturedMonotonicSeconds {
+                    elapsed = clock.monotonicNow() - t0Mono
+                } else {
+                    elapsed = clock.now().timeIntervalSince(t0.capturedAt)
+                }
                 if elapsed < GuardrailEvaluator.minimumSampleWindowSeconds {
                     let waitRemaining = GuardrailEvaluator.minimumSampleWindowSeconds - max(0, elapsed)
                     await clock.sleep(seconds: waitRemaining)
@@ -715,11 +791,14 @@ public actor SafeExecutor {
             }
             let t1Log = guardrailProbe.statSynologyDaemonLog()
             let t1Daemons = processInspector.inspectSynologyDaemons(uid: plan.token.sessionState.callerUID)
+            let t1Wall = clock.now()
+            let t1Mono = clock.monotonicNow()
             let decision = GuardrailEvaluator.evaluateSynology(
                 t0: effectiveT0,
                 t1LogStat: t1Log,
                 t1Daemons: t1Daemons,
-                now: clock.now()
+                now: t1Wall,
+                nowMonotonicSeconds: t1Mono
             )
             if !decision.allow {
                 return [StepExecutionResult(
@@ -809,7 +888,8 @@ public actor SafeExecutor {
             }
         }
 
-        // T02: Pre-action live re-fetch of (pid, uid, startTime, execPath) + signature
+        // Pre-action live re-fetch of (pid, uid, startTime, execPath) + signature with monotonic freshness guard
+        let verifyStartMono = clock.monotonicNow()
         guard let liveIdentity = processInspector.inspectProcess(pid: planned.snapshotIdentity.pid),
               liveIdentity.matchesTriplet(planned.snapshotIdentity) else {
             return StepExecutionResult(
@@ -862,6 +942,17 @@ public actor SafeExecutor {
                 beforeRSSMiB: planned.beforeRSSMiB,
                 afterRSSMiB: nil,
                 message: "执行前代码签名复核不匹配，已跳过"
+            )
+        }
+
+        guard !sigVerificationTimedOut(since: verifyStartMono) else {
+            return StepExecutionResult(
+                targetID: rule.id,
+                instanceKey: key,
+                outcome: .skipped(.identityChanged),
+                beforeRSSMiB: planned.beforeRSSMiB,
+                afterRSSMiB: nil,
+                message: "执行前身份与签名复核耗时超时，已安全跳过"
             )
         }
 
@@ -962,6 +1053,7 @@ public actor SafeExecutor {
                     message: "等待期间会话已锁屏或切换，已停止发送备用中断"
                 )
             }
+            let reverifyStartMono = clock.monotonicNow()
             guard let refreshed = processInspector.inspectProcess(pid: liveIdentity.pid),
                   refreshed.matchesTriplet(liveIdentity) else {
                 return StepExecutionResult(
@@ -988,6 +1080,26 @@ public actor SafeExecutor {
                     beforeRSSMiB: planned.beforeRSSMiB,
                     afterRSSMiB: nil,
                     message: "二次复核发现代码签名不匹配，已跳过"
+                )
+            }
+            guard !sigVerificationTimedOut(since: reverifyStartMono) else {
+                return StepExecutionResult(
+                    targetID: rule.id,
+                    instanceKey: key,
+                    outcome: .skipped(.identityChanged),
+                    beforeRSSMiB: planned.beforeRSSMiB,
+                    afterRSSMiB: nil,
+                    message: "二次身份与签名复核耗时超时，已停止发送备用中断"
+                )
+            }
+            guard isSessionValid(against: expectedSession) else {
+                return StepExecutionResult(
+                    targetID: rule.id,
+                    instanceKey: key,
+                    outcome: .failedOrUnconfirmed(.exitTimedOut),
+                    beforeRSSMiB: planned.beforeRSSMiB,
+                    afterRSSMiB: nil,
+                    message: "等待期间会话已锁屏或切换，已停止发送备用中断"
                 )
             }
             let intRC = actionController.sendInterruptToAppleService(pid: liveIdentity.pid)
@@ -1137,6 +1249,7 @@ public actor SafeExecutor {
             )
         }
 
+        rememberRecoveryIdentity(for: planned)
         return StepExecutionResult(
             targetID: rule.id,
             instanceKey: key,
@@ -1224,6 +1337,7 @@ public actor SafeExecutor {
             uid: expectedSession.callerUID,
             boundBundleURL: planned.boundBundleURL
         ) else {
+            rememberRecoveryIdentity(for: planned)
             return StepExecutionResult(
                 targetID: rule.id,
                 instanceKey: key,
@@ -1244,6 +1358,7 @@ public actor SafeExecutor {
             )
         }
 
+        let reopenVerifyStartMono = clock.monotonicNow()
         guard let bundleURL = planned.boundBundleURL,
               verifyBundleOnDiskMatches(
                 url: bundleURL,
@@ -1251,19 +1366,34 @@ public actor SafeExecutor {
                 expectedTeamID: planned.expectedTeamID,
                 requireApple: planned.requireApplePlatform,
                 allowAdHocIfNoTeamID: planned.allowDynamicSignatureBinding
-              ) else {
+              ),
+              !sigVerificationTimedOut(since: reopenVerifyStartMono) else {
+            rememberRecoveryIdentity(for: planned)
             return StepExecutionResult(
                 targetID: rule.id,
                 instanceKey: key,
                 outcome: .failedOrUnconfirmed(.reopenFailed(recoveryBundleURL: planned.boundBundleURL)),
                 beforeRSSMiB: planned.beforeRSSMiB,
                 afterRSSMiB: nil,
-                message: "退出后原应用副本不可用或签名失效，无法重开"
+                message: "退出后原应用副本不可用、签名失效或复核超时，无法重开"
+            )
+        }
+
+        guard isSessionValid(against: expectedSession) else {
+            rememberRecoveryIdentity(for: planned)
+            return StepExecutionResult(
+                targetID: rule.id,
+                instanceKey: key,
+                outcome: .failedOrUnconfirmed(.reopenFailed(recoveryBundleURL: planned.boundBundleURL)),
+                beforeRSSMiB: planned.beforeRSSMiB,
+                afterRSSMiB: nil,
+                message: "应用已退出，但重开前会话已锁屏或切换，已停止自动重开（解锁后可手动恢复）"
             )
         }
 
         let reopened = actionController.reopenApplication(at: bundleURL)
         guard reopened else {
+            rememberRecoveryIdentity(for: planned)
             return StepExecutionResult(
                 targetID: rule.id,
                 instanceKey: key,
@@ -1968,15 +2098,28 @@ public actor SafeExecutor {
         }
 
         let diskSig = signatureVerifier.verifyBundleOnDisk(at: boundURL)
-        guard let sig = diskSig ?? liveSig, sig.isValid else {
+        if let diskSig, let liveSig {
+            guard diskSig.isValid, liveSig.isValid,
+                  diskSig.isApplePlatform == liveSig.isApplePlatform,
+                  diskSig.teamIdentifier == liveSig.teamIdentifier,
+                  let dSid = diskSig.signingIdentifier, !dSid.isEmpty,
+                  let lSid = liveSig.signingIdentifier, !lSid.isEmpty,
+                  dSid == lSid else {
+                return PlannedTargetGroup(rule: entry.rule, processes: [], conflictReason: .bundleConflictOrUpgrading)
+            }
+        }
+        guard let sig = diskSig ?? liveSig,
+              sig.isValid,
+              let canonicalSigningID = sig.signingIdentifier,
+              !canonicalSigningID.isEmpty else {
             return PlannedTargetGroup(rule: entry.rule, processes: [], conflictReason: .bundleConflictOrUpgrading)
         }
 
-        let allowedSigningIDs = Set([diskSig?.signingIdentifier, liveSig?.signingIdentifier, entry.bundleID].compactMap { $0 })
+        let allowedSigningIDs: Set<String> = [canonicalSigningID]
         let totalRSS = groupProcs.reduce(0.0) { $0 + ($1.rusage?.rssMiB ?? 0.0) }
         let roundedRSS = (totalRSS * 10).rounded() / 10
 
-        let effectiveAction: ProcessRefreshAction = (actionOverride == .quitOnly) ? .gracefulQuitOnly : .gracefulQuitAndReopen
+        let effectiveAction: ProcessRefreshAction = (actionOverride == .restart) ? .gracefulQuitAndReopen : .gracefulQuitOnly
         let planned = PlannedProcessTarget(
             targetID: entry.rule.id,
             snapshotIdentity: enrichedMain,

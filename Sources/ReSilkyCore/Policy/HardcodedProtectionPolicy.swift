@@ -349,6 +349,23 @@ public enum HardcodedProtectionPolicy {
         return evaluate(bundleOrSigningID: nil, execPath: process.execPath, bundlePath: process.bundleURL?.path)
     }
 
+    private static let approvedPrimaryRuleExceptions: [String: String] = decodeMap("""
+    com.synology.CloudStationUI=X85BAK35Y4
+    com.synology.CloudStation=X85BAK35Y4
+    com.edisonmail.edisonmail=8QY2MN5UJ9
+    """)
+
+    public static func isApprovedNonAppleSigtermRule(_ rule: TargetRule, process: RuleProcessSpec) -> Bool {
+        guard !rule.identity.isApplePlatform else { return true }
+        return rule.identity.bundleId == "com.sogou.inputmethod.sogou"
+            && (rule.identity.altBundleIds ?? []).isEmpty
+            && rule.identity.teamId == "DFD88F82SU"
+            && process.role == "inputMethodMain"
+            && process.relExec == "Contents/MacOS/SogouInput"
+            && process.onRefresh == .sigterm
+            && rule.guards.contains("skipIfActiveInputSourceHasVisibleWindow")
+    }
+
     public static func isRuleTargetProtected(_ rule: TargetRule) -> String? {
         let allBundleIDs = [rule.identity.bundleId] + (rule.identity.altBundleIds ?? [])
         for bid in allBundleIDs {
@@ -358,6 +375,19 @@ public enum HardcodedProtectionPolicy {
             let verdict = evaluate(bundleOrSigningID: bid, execPath: "", bundlePath: nil)
             if case .protected(_, let reason) = verdict {
                 return reason
+            }
+        }
+        if !rule.identity.isApplePlatform {
+            let team = rule.identity.teamId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let isApprovedException = allBundleIDs.allSatisfy { approvedPrimaryRuleExceptions[$0] == team && !team.isEmpty }
+            if !isApprovedException {
+                let displayNames = [rule.zhI18n.name, rule.zhHantI18n.name, rule.enI18n.name]
+                    .joined(separator: " ")
+                for bid in allBundleIDs {
+                    if shouldAutoLockWhenPromotedToTier1(bundleIdentifier: bid, displayName: displayNames) {
+                        return "主力/工作软件禁止写入静态执行规则，仅可在运行态手动单点优雅处理"
+                    }
+                }
             }
         }
         for proc in rule.identity.processes where proc.onRefresh != .neverTouch && proc.onRefresh != .observeOnly {

@@ -32,7 +32,8 @@ public enum GuardrailEvaluator {
         t0: SynologyBaselineSnapshot?,
         t1LogStat: SynologyLogStat,
         t1Daemons: [ProcessRusagePoint],
-        now: Date
+        now: Date,
+        nowMonotonicSeconds: Double? = nil
     ) -> GuardrailDecision {
         // Factor 1: Log existence & readability (Fail-Closed)
         guard t1LogStat.status == .available, let modDate = t1LogStat.modificationDate else {
@@ -64,8 +65,13 @@ public enum GuardrailEvaluator {
             return .blocked(.synologyLogRotatedOrChanged, detail: "t0→t1 期间 Synology Drive 日志发生写入或轮转，已安全跳过")
         }
 
-        let dt = now.timeIntervalSince(t0.capturedAt)
-        guard dt >= minimumSampleWindowSeconds else {
+        let dt: TimeInterval
+        if let t0Mono = t0.capturedMonotonicSeconds, let t1Mono = nowMonotonicSeconds {
+            dt = t1Mono - t0Mono
+        } else {
+            dt = now.timeIntervalSince(t0.capturedAt)
+        }
+        guard dt.isFinite, dt >= minimumSampleWindowSeconds else {
             return .blocked(.synologyBurstOrMissingSample, detail: "t0→t1 采样窗口不足 0.8s，已安全跳过")
         }
         guard dt <= maxSampleWindowSeconds else {

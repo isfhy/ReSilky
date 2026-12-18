@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Print toolchain versions
         run: |
@@ -40,16 +42,18 @@ jobs:
       - name: Run full quality gates (G1-G4 & 50-round lifecycle stress test)
         run: bash scripts/test_all.sh --full
 
-  release:
-    name: Package & Publish GitHub Release
+  build-release:
+    name: Build & Scan Release Artifacts
     needs: ci
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-15
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Build Universal bundle & package DMG/ZIP
         env:
@@ -60,40 +64,93 @@ jobs:
             exit 1
           fi
           VERSION="${TAG_NAME#v}"
-          echo "RELEASE_VERSION=${VERSION}" >> "${GITHUB_ENV}"
           RESILKY_VERSION="${VERSION}" bash scripts/build.sh
           bash tests/test_engine.sh
           bash scripts/package_dmg.sh --version "${VERSION}" --out-dir dist
+          bash scripts/privacy_scan.sh --bundle ReSilky.app
+          printf '%s\n' "${GITHUB_SHA}" > dist/BUILD_SHA.txt
 
-      - name: Scan packaged bundle and ZIP archive for privacy leaks
+      - name: Upload verified release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: resilky-release-dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish-release:
+    name: Verify Tag & Publish GitHub Release
+    needs: build-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: resilky-release-dist
+          path: dist
+
+      - name: Verify tag commit SHA & check release uniqueness
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG_NAME: ${{ github.ref_name }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
-          VERSION="${TAG_NAME#v}"
-          bash scripts/privacy_scan.sh ReSilky.app
-          TMP_ZIP="$(mktemp -d)"
-          ditto -xk "dist/ReSilky-${VERSION}-universal.zip" "${TMP_ZIP}"
-          bash scripts/privacy_scan.sh "${TMP_ZIP}/ReSilky.app"
-          rm -rf "${TMP_ZIP}"
+          BUILD_SHA="$(tr -d '[:space:]' < dist/BUILD_SHA.txt)"
+          if [[ "${BUILD_SHA}" != "${EXPECTED_SHA}" ]]; then
+            echo "ERROR: BUILD_SHA (${BUILD_SHA}) != GITHUB_SHA (${EXPECTED_SHA})" >&2
+            exit 1
+          fi
+
+          REF_JSON="$(gh api "repos/${REPO}/git/ref/tags/${TAG_NAME}")"
+          REF_TYPE="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["object"]["type"])' <<< "${REF_JSON}")"
+          REF_SHA="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["object"]["sha"])' <<< "${REF_JSON}")"
+          if [[ "${REF_TYPE}" == "tag" ]]; then
+            TAG_OBJ="$(gh api "repos/${REPO}/git/tags/${REF_SHA}")"
+            TARGET_TYPE="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["object"]["type"])' <<< "${TAG_OBJ}")"
+            TARGET_SHA="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["object"]["sha"])' <<< "${TAG_OBJ}")"
+            if [[ "${TARGET_TYPE}" != "commit" ]]; then
+              echo "ERROR: Annotated tag does not point to a commit: ${TARGET_TYPE}" >&2
+              exit 1
+            fi
+          elif [[ "${REF_TYPE}" == "commit" ]]; then
+            TARGET_SHA="${REF_SHA}"
+          else
+            echo "ERROR: Unexpected tag object type: ${REF_TYPE}" >&2
+            exit 1
+          fi
+
+          if [[ "${TARGET_SHA}" != "${EXPECTED_SHA}" ]]; then
+            echo "ERROR: Tag ${TAG_NAME} moved! Remote points to ${TARGET_SHA}, expected ${EXPECTED_SHA}" >&2
+            exit 1
+          fi
+
+          if gh release view "${TAG_NAME}" --repo "${REPO}" >/dev/null 2>&1; then
+            echo "ERROR: Release ${TAG_NAME} already exists; refusing to overwrite" >&2
+            exit 1
+          fi
+          rm -f dist/BUILD_SHA.txt
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG_NAME: ${{ github.ref_name }}
-          VERSION: ${{ env.RELEASE_VERSION }}
         run: |
+          VERSION="${TAG_NAME#v}"
           PRERELEASE_FLAG=""
           if [[ "${TAG_NAME}" == *-* ]]; then
             PRERELEASE_FLAG="--prerelease"
           fi
 
           NOTES_FILE="$(mktemp -d)/release_notes.md"
-          python3 - "${NOTES_FILE}" <<'PY'
-          import os, sys, textwrap
+          python3 - "${NOTES_FILE}" "${TAG_NAME}" "${VERSION}" <<'PY'
+          import sys, textwrap
 
-          notes_path = sys.argv[1]
-          tag = os.environ["TAG_NAME"]
-          ver = os.environ["VERSION"]
+          notes_path, tag, ver = sys.argv[1], sys.argv[2], sys.argv[3]
           sums = open("dist/SHA256SUMS.txt", encoding="utf-8").read().strip()
 
           body = textwrap.dedent(f"""\
@@ -122,13 +179,14 @@ jobs:
           git clone https://github.com/isfhy/ReSilky.git
           cd ReSilky
           git checkout {tag}
-          bash scripts/build.sh
+          RESILKY_VERSION="{ver}" bash scripts/build.sh
           ```
           """)
           open(notes_path, "w", encoding="utf-8").write(body)
           PY
 
           gh release create "${TAG_NAME}" \
+            --repo "${REPO}" \
             "dist/ReSilky-${VERSION}-universal.dmg" \
             "dist/ReSilky-${VERSION}-universal.zip" \
             "dist/SHA256SUMS.txt" \

@@ -26,7 +26,7 @@
 
 2. **三档灵活分组与系统绝对禁区（`ReSilkyCore`）**
    - **第三档系统绝对禁区（7 类编译硬锁）**（`WindowServer`、`mds_stores`、`loginwindow`、`fileproviderd`、`cloudd`、`bird`、`FileProvider.appex`、`WebKit`、群晖 `FinderHelper`/`FinderSync`/`SynologyDriveFileProvider`、无窗 CLI Agent `agy`/`codex`/`claude`、`ReSilky` 自身与 root/跨 UID 进程）：编译进二进制，任何外部规则或用户操作永不可解锁。
-   - **第一档一键轻刷 & 第二档手动单点**：第一档默认包含 6 项内置安全服务（支持将第二档运行中第三方软件拖拽移入并自选批量退出或重启）；第二档涵盖运行中独立第三方应用（含独立网盘客户端），默认仅通过 `NSRunningApplication.terminate()` 发送标准优雅退出（由目标应用自行处理未保存确认，绝不升级 `SIGTERM`/`SIGINT`/`SIGKILL` 强杀），支持按需重启一次或上锁为每次必须确认。静态规则禁止覆写核心主力软件且只降权不提权。
+   - **第一档一键轻刷 & 第二档手动单点**：第一档默认包含 6 项内置安全服务（支持将第二档运行中第三方软件拖拽移入并自选批量退出或重启）；第二档自动发现位于 `/Applications`、`~/Applications` 或 Homebrew Caskroom 且 RSS ≥ `20 MiB` 的运行中独立第三方应用（界面滑块默认筛选 50–500 MiB，支持一键展开门槛外 20 MiB+ 应用），默认仅通过 `NSRunningApplication.terminate()` 发送标准优雅退出（由目标应用自行处理未保存确认，绝不升级 `SIGTERM`/`SIGINT`/`SIGKILL` 强杀），支持按需重启一次或上锁为每次必须确认。静态规则禁止覆写核心主力软件且只降权不提权。
 
 3. **Synology Drive 四重 Fail-Closed `OR` 护栏**
    - 校验 `t0 → t1` 瞬时 CPU（`> 1.0%`）、磁盘 IO（`> 0` 字节）、`daemon.log` 可读性及 60 秒写入冷静期——任一条件触发即自动跳过，绝不强杀，永不触碰 `FinderHelper` / `FinderSync`。
@@ -76,11 +76,11 @@ open ReSilky.app
 
 ## `resilky://` 生态唤起协议
 
-`ReSilky` 免费开放 `resilky://` URL Scheme，供 Raycast、快捷指令或终端一键唤起。解析器会自动剥离 `auto`、`force`、`silent`、`kill` 等越权参数——**所有刷新与急救均需手动确认（卡顿急救与上锁软件始终强制弹窗，常规轻刷默认弹窗并支持在设置中按需开启快捷直出）**。
+`ReSilky` 免费开放 `resilky://` URL Scheme，供 Raycast、快捷指令或终端一键唤起。解析器会自动剥离 `auto`、`force`、`silent`、`kill` 等越权参数——**卡顿急救与上锁软件始终强制弹窗确认；常规批量轻刷默认弹窗确认，仅当用户在设置中开启快捷直出时可免二次确认**。
 
 | URL 示例 | 行为说明 |
 | :--- | :--- |
-| `resilky://`、`resilky://open` 或 `resilky://overview` | 唤起主窗口并切换到概览页 |
+| `resilky://`、`resilky://open`、`resilky://home` 或 `resilky://overview` | 唤起主窗口并切换到概览页 |
 | `resilky://targets` 或 `resilky://cleanup` | 跳转清理项列表 |
 | `resilky://rescue` | 跳转卡顿急救页 |
 | `resilky://logs` | 跳转操作记录页 |

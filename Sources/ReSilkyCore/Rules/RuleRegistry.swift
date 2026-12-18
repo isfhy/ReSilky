@@ -123,6 +123,17 @@ public enum RuleRegistry {
             if (rule.adapterId == .gracefulQuitReopen || rule.adapterId == .synologyFailClosedQuit) && proc.onRefresh == .sigterm {
                 throw RuleValidationError.invalidField("Invalid action mode 'sigterm' for \(rule.adapterId.rawValue)")
             }
+            if !rule.identity.isApplePlatform &&
+               proc.onRefresh != .neverTouch &&
+               proc.onRefresh != .observeOnly &&
+               (rule.adapterId == .statelessSigtermRespawn || proc.onRefresh == .sigterm) {
+                guard HardcodedProtectionPolicy.isApprovedNonAppleSigtermRule(rule, process: proc) else {
+                    throw RuleValidationError.hardcodedProtectionConflict(
+                        targetID: rule.id,
+                        reason: "非 Apple 信号动作仅允许通过编译期核准的输入法规则（role == inputMethodMain）"
+                    )
+                }
+            }
         }
 
         if !hasActionableProcess {

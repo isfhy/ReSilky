@@ -54,7 +54,9 @@ enum UIPayloadMapper {
         ledgerDict: [String: Any],
         isStalePreInjected: Bool = false
     ) -> [String: Any] {
-        let appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0.0"
+        let appVersion = (Bundle.main.object(forInfoDictionaryKey: "ReSilkyDisplayVersion") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+            ?? "1.0.0"
         var d: [String: Any] = [
             "appVersion": appVersion,
             "builtinRuleCount": ruleLoadResult.catalog.targets.count,

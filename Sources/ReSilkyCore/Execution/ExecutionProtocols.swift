@@ -130,7 +130,14 @@ public extension SystemMetricsCollecting {
 
 public protocol ClockProviding: Sendable {
     func now() -> Date
+    func monotonicNow() -> Double
     func sleep(seconds: Double) async
+}
+
+public extension ClockProviding {
+    func monotonicNow() -> Double {
+        ProcessInfo.processInfo.systemUptime
+    }
 }
 
 public struct SystemClock: ClockProviding {
@@ -138,6 +145,10 @@ public struct SystemClock: ClockProviding {
 
     public func now() -> Date {
         Date()
+    }
+
+    public func monotonicNow() -> Double {
+        ProcessInfo.processInfo.systemUptime
     }
 
     public func sleep(seconds: Double) async {

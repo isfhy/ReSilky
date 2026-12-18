@@ -30,7 +30,7 @@ ls -la "/Applications/YourApp.app/Contents/MacOS/"
 - **Never** submit rules for browsers, messaging apps, AI clients, IDEs, terminals, media players, note-taking apps, File Provider cloud drives, or macOS core daemons — `HardcodedProtectionPolicy` in `ReSilkyCore` enforces compiled system protections and blocks static rules from overriding primary apps.
 - **Never** add arbitrary filesystem paths, wildcard suffixes, or force-kill flags. Stateful apps may only use `gracefulQuitAndReopen`.
 - Include trilingual (`zh-Hans`, `zh-Hant`, `en`) descriptions with accurate impact notes.
-- Run `bash scripts/test_all.sh` locally to verify `builtin_rules.json` schema parity and byte checks.
+- Run `bash scripts/build.sh` (or sync `Sources/ReSilkyApp/Resources/builtin_rules.json` from `rules/builtin_rules.json`) and then run `bash scripts/test_all.sh` locally to verify `builtin_rules.json` schema parity and byte checks.
 
 ---
 
@@ -90,7 +90,7 @@ ls -la "/Applications/YourApp.app/Contents/MacOS/"
 - **严禁**提交浏览器、即时通讯、AI 客户端、IDE、终端、影音播放器、笔记软件、File Provider 网盘或系统核心守护进程——`ReSilkyCore` 中的 `HardcodedProtectionPolicy` 已在编译期硬锁系统绝对禁区，并禁止静态规则覆写主力工作软件；
 - **严禁**包含任意磁盘路径、宽泛后缀匹配或强杀字段；有状态应用仅允许 `gracefulQuitAndReopen`；
 - 请补齐简体中文（`zh-Hans`）、繁体中文（`zh-Hant`）与英文（`en`）文案及准确的影响提示；
-- 提交前本地运行 `bash scripts/test_all.sh`，确保规则哈希同步与 Schema 校验全绿。
+- 提交前先运行 `bash scripts/build.sh`（或将 `rules/builtin_rules.json` 同步到 `Sources/ReSilkyApp/Resources/builtin_rules.json`），再运行 `bash scripts/test_all.sh` 确保规则哈希同步与 Schema 校验全绿。
 
 ### 2. 核心引擎策略、工程红线与本地验证（`Sources/`、`tests/`、`scripts/` · GPL-3.0-only —— 仅收 Issue 统一实现）
 
@@ -102,7 +102,7 @@ ls -la "/Applications/YourApp.app/Contents/MacOS/"
 #### 工程红线
 1. **零提权零盲杀**：严格限定当前用户态（`getuid()`），严禁 `sudo`、`pkill`、`killall` 或命令行参数子串匹配；
 2. **三层隔离**：`Sources/ReSilkyCore` 必须保持纯 Swift，**严禁**导入 `AppKit`、`Cocoa`、`WebKit` 或 `ServiceManagement`；
-3. **Fail-Closed 与诚实呈现**：执行前必须经过 1ms 三元组与签名复核；有状态应用仅用 `NSRunningApplication.terminate()`；UI 保持离线严格 CSP 与零 `innerHTML`；
+3. **Fail-Closed 与诚实呈现**：执行前必须经过即时三元组、签名与单调时效复核，并在发送动作与重开前实时复验会话；有状态应用仅用 `NSRunningApplication.terminate()`；UI 保持离线严格 CSP 与零 `innerHTML`；
 4. **刚性预算**：Universal 双架构整包逻辑字节 **≤ 3,000,000 B**（`2,500,000 B` 软警报）、图标 **≤ 500,000 B**、关窗轻驻 `phys_footprint` **≤ 30 MB（30,000,000 B）** 且零残留 WebKit `WebContent` 渲染进程。
 
 #### 本地全量验证（兼容完整 Xcode 与免 Xcode CLT）

@@ -3,6 +3,7 @@
 import Foundation
 import Testing
 @testable import ReSilkyCore
+@testable import ReSilkyPlatform
 
 @Suite("T01 ~ T03 · 会话权限、三元组身份与多副本边界")
 struct IdentityAndBoundaryTests {
@@ -501,5 +502,195 @@ struct IdentityAndBoundaryTests {
             case .failure(let reason): #expect(reason == .invalidOrExpiredPlan)
             }
         }
+    }
+
+    @Test("动态应用退出刷新后保留原签名身份绑定、同Team不同SigningID拒止、验签超时与重开竞态拦阻")
+    func dynamicRecoveryIdentityAndSessionFreshnessGuards() async throws {
+        let catalog = try TestFixtures.loadBuiltinCatalog()
+
+        // 1. Dynamic app quits cleanly -> empty snapshot clears dynamicTargetsByID -> manual reopen still checks original SigningID + TeamID
+        do {
+            let appURL = URL(fileURLWithPath: "/Applications/Studio.app")
+            let origSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.example.studio", teamIdentifier: "TEAM111111")
+            let proc = ProcessIdentity(
+                pid: 8501, ppid: 1, uid: 501, startTimeSec: 1000, startTimeUsec: 1,
+                execPath: "/Applications/Studio.app/Contents/MacOS/Studio",
+                bundleURL: appURL, bundleIdentifier: "com.example.studio", signature: origSig,
+                rusage: TestFixtures.rusage(pid: 8501, rssMiB: 160)
+            )
+            let inspector = MockProcessInspector(userProcesses: [proc])
+            let sigVerifier = MockCodeSignatureVerifier()
+            sigVerifier.setRunningSignature(pid: 8501, info: origSig)
+            sigVerifier.setDiskSignature(url: appURL, info: origSig)
+            let spy = SpyActionController()
+            spy.setAlive(proc, alive: true)
+            spy.configure(onGracefulTerminate: { id in
+                spy.setAlive(id, alive: false)
+                inspector.setUserProcesses([])
+            })
+
+            let executor = SafeExecutor(
+                catalog: catalog, processInspector: inspector, signatureVerifier: sigVerifier,
+                guardrailProbe: MockGuardrailProbe(), actionController: spy, appDiscovery: MockAppDiscovery(),
+                sessionChecker: MockSessionChecker(), metricsCollector: MockMetricsCollector(), clock: MockClock()
+            )
+            _ = await executor.captureSnapshot(windowGeneration: 1)
+            let plan = try await executor.preparePlan(selectedTargetIDs: ["dyn_com_example_studio"], actionOverrides: ["dyn_com_example_studio": .quitOnly], windowGeneration: 1, sourceIsMainFrame: true).get()
+            let report = await executor.executePlan(tokenID: plan.token.id, windowGeneration: 1, sourceIsMainFrame: true)
+            #expect(report.steps.first?.outcome == .quitConfirmedOnly)
+
+            // Refresh snapshot when app is gone
+            let postSnap = await executor.captureSnapshot(windowGeneration: 1)
+            #expect(!postSnap.targets.contains(where: { $0.id == "dyn_com_example_studio" }))
+
+            // Original signature still passes manual recovery
+            #expect(await executor.verifyManualLaunchTarget(targetID: "dyn_com_example_studio", candidateURL: appURL) == .success(appURL))
+
+            // Same TeamID but different SigningID on disk -> REJECTED
+            let sameTeamDiffSid = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.example.otherapp", teamIdentifier: "TEAM111111")
+            sigVerifier.setDiskSignature(url: appURL, info: sameTeamDiffSid)
+            #expect(await executor.verifyManualLaunchTarget(targetID: "dyn_com_example_studio", candidateURL: appURL) == .failure(.bundleConflictOrUpgrading))
+
+            // Different TeamID -> REJECTED
+            let diffTeamSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.example.studio", teamIdentifier: "TEAM999999")
+            sigVerifier.setDiskSignature(url: appURL, info: diffTeamSig)
+            #expect(await executor.verifyManualLaunchTarget(targetID: "dyn_com_example_studio", candidateURL: appURL) == .failure(.bundleConflictOrUpgrading))
+        }
+
+        // 2. Plan rejects mismatched running vs disk Signing ID even within same Team
+        do {
+            let appURL = URL(fileURLWithPath: "/Applications/Studio.app")
+            let runSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.example.studio.a", teamIdentifier: "TEAM111111")
+            let diskSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "com.example.studio.b", teamIdentifier: "TEAM111111")
+            let proc = ProcessIdentity(
+                pid: 8510, ppid: 1, uid: 501, startTimeSec: 1000, startTimeUsec: 1,
+                execPath: "/Applications/Studio.app/Contents/MacOS/Studio",
+                bundleURL: appURL, bundleIdentifier: "com.example.studio", signature: runSig,
+                rusage: TestFixtures.rusage(pid: 8510, rssMiB: 160)
+            )
+            let sigVerifier = MockCodeSignatureVerifier()
+            sigVerifier.setRunningSignature(pid: 8510, info: runSig)
+            sigVerifier.setDiskSignature(url: appURL, info: diskSig)
+            let executor = SafeExecutor(
+                catalog: catalog, processInspector: MockProcessInspector(userProcesses: [proc]), signatureVerifier: sigVerifier,
+                guardrailProbe: MockGuardrailProbe(), actionController: SpyActionController(), appDiscovery: MockAppDiscovery(),
+                sessionChecker: MockSessionChecker(), metricsCollector: MockMetricsCollector(), clock: MockClock()
+            )
+            _ = await executor.captureSnapshot(windowGeneration: 1)
+            let plan = try await executor.preparePlan(selectedTargetIDs: ["dyn_com_example_studio"], actionOverrides: ["dyn_com_example_studio": .restart], windowGeneration: 1, sourceIsMainFrame: true).get()
+            #expect(plan.targetSelections["dyn_com_example_studio"]?.conflictReason == .bundleConflictOrUpgrading)
+        }
+
+        // 3. Monotonic verification timeout (> 250ms) blocks stale pre-action signature check
+        do {
+            final class DelayedSigVerifier: CodeSignatureVerifying, @unchecked Sendable {
+                let clock: MockClock
+                let sig: CodeSignatureInfo
+                var delay = false
+                init(clock: MockClock, sig: CodeSignatureInfo) { self.clock = clock; self.sig = sig }
+                func verifyRunningProcess(pid: Int32) -> CodeSignatureInfo? {
+                    if delay { clock.advanceMonotonicOnly(by: 0.30) }
+                    return sig
+                }
+                func verifyBundleOnDisk(at url: URL) -> CodeSignatureInfo? { sig }
+            }
+
+            let spellSig = CodeSignatureInfo(isValid: true, isApplePlatform: true, signingIdentifier: "com.apple.AppleSpell", teamIdentifier: nil)
+            let spell = ProcessIdentity(
+                pid: 8520, ppid: 1, uid: 501, startTimeSec: 1000, startTimeUsec: 1,
+                execPath: "/System/Library/Services/AppleSpell.service/Contents/MacOS/AppleSpell",
+                bundleURL: URL(fileURLWithPath: "/System/Library/Services/AppleSpell.service"),
+                bundleIdentifier: "com.apple.AppleSpell", signature: spellSig,
+                rusage: TestFixtures.rusage(pid: 8520, rssMiB: 90)
+            )
+            let clock = MockClock()
+            let verifier = DelayedSigVerifier(clock: clock, sig: spellSig)
+            let spy = SpyActionController()
+            spy.setAlive(spell, alive: true)
+            let executor = SafeExecutor(
+                catalog: catalog, processInspector: MockProcessInspector(userProcesses: [spell]), signatureVerifier: verifier,
+                guardrailProbe: MockGuardrailProbe(), actionController: spy, appDiscovery: MockAppDiscovery(),
+                sessionChecker: MockSessionChecker(), metricsCollector: MockMetricsCollector(), clock: clock
+            )
+            _ = await executor.captureSnapshot(windowGeneration: 1)
+            let plan = try await executor.preparePlan(selectedTargetIDs: ["applespell"], windowGeneration: 1, sourceIsMainFrame: true).get()
+            verifier.delay = true
+            let report = await executor.executePlan(tokenID: plan.token.id, windowGeneration: 1, sourceIsMainFrame: true)
+            #expect(spy.totalActionCount == 0)
+            #expect(report.steps.first?.outcome == .skipped(.identityChanged))
+        }
+
+        // 4. Lock screen occurring during final disk verification right before reopenApplication -> reopen blocked
+        do {
+            final class LockDuringFinalDiskVerifyVerifier: CodeSignatureVerifying, @unchecked Sendable {
+                let sig: CodeSignatureInfo
+                let sessionChecker: MockSessionChecker
+                let spy: SpyActionController
+                init(sig: CodeSignatureInfo, sessionChecker: MockSessionChecker, spy: SpyActionController) {
+                    self.sig = sig; self.sessionChecker = sessionChecker; self.spy = spy
+                }
+                func verifyRunningProcess(pid: Int32) -> CodeSignatureInfo? { sig }
+                func verifyBundleOnDisk(at url: URL) -> CodeSignatureInfo? {
+                    if spy.gracefulTerminatePIDs.contains(8530) {
+                        sessionChecker.setState(SystemSessionState(callerUID: 501, consoleSessionID: 1, isScreenLocked: true, wakeEpoch: 2))
+                    }
+                    return sig
+                }
+            }
+
+            let ishotURL = URL(fileURLWithPath: "/Applications/iShot.app")
+            let ishotSig = CodeSignatureInfo(isValid: true, isApplePlatform: false, signingIdentifier: "cn.better365.ishot", teamIdentifier: "4K6FWZU8C4")
+            let proc = ProcessIdentity(
+                pid: 8530, ppid: 1, uid: 501, startTimeSec: 1000, startTimeUsec: 1,
+                execPath: "/Applications/iShot.app/Contents/MacOS/iShot",
+                bundleURL: ishotURL, bundleIdentifier: "cn.better365.ishot", signature: ishotSig,
+                rusage: TestFixtures.rusage(pid: 8530, rssMiB: 120)
+            )
+            let inspector = MockProcessInspector(userProcesses: [proc])
+            let sessionChecker = MockSessionChecker()
+            let spy = SpyActionController()
+            let verifier = LockDuringFinalDiskVerifyVerifier(sig: ishotSig, sessionChecker: sessionChecker, spy: spy)
+            let appDiscovery = MockAppDiscovery()
+            appDiscovery.setInstalledURLs([ishotURL], forBundleIdentifier: "cn.better365.ishot")
+            spy.setAlive(proc, alive: true)
+            spy.configure(onGracefulTerminate: { id in
+                spy.setAlive(id, alive: false)
+                inspector.setUserProcesses([])
+            })
+
+            let executor = SafeExecutor(
+                catalog: catalog, processInspector: inspector, signatureVerifier: verifier,
+                guardrailProbe: MockGuardrailProbe(), actionController: spy, appDiscovery: appDiscovery,
+                sessionChecker: sessionChecker, metricsCollector: MockMetricsCollector(), clock: MockClock()
+            )
+            _ = await executor.captureSnapshot(windowGeneration: 1)
+            let plan = try await executor.preparePlan(selectedTargetIDs: ["ishot"], windowGeneration: 1, sourceIsMainFrame: true).get()
+            let report = await executor.executePlan(tokenID: plan.token.id, windowGeneration: 1, sourceIsMainFrame: true)
+            #expect(spy.gracefulTerminatePIDs == [8530])
+            #expect(spy.reopenedURLs.isEmpty)
+            #expect(report.steps.first?.outcome == .failedOrUnconfirmed(.reopenFailed(recoveryBundleURL: ishotURL)))
+        }
+
+        // 5. CGSession dictionary Fail-Closed parsing edge cases
+        let validDict: [String: Any] = [
+            "kCGSSessionAuditIDKey": NSNumber(value: 100016),
+            "kCGSSessionOnConsoleKey": true,
+            "kCGSessionLoginDoneKey": true,
+            "kCGSSessionUserIDKey": NSNumber(value: 501)
+        ]
+        let validRes = MacOSSessionChecker.evaluateSessionDictionary(validDict, callerUID: 501)
+        #expect(validRes.consoleSessionID == 100016)
+        #expect(validRes.isScreenLocked == false)
+        #expect(MacOSSessionChecker.evaluateSessionDictionary(nil, callerUID: 501).isScreenLocked == true)
+        #expect(MacOSSessionChecker.evaluateSessionDictionary([:], callerUID: 501).isScreenLocked == true)
+        #expect(MacOSSessionChecker.evaluateSessionDictionary(["kCGSSessionOnConsoleKey": true], callerUID: 501).isScreenLocked == true)
+
+        var badLockType = validDict
+        badLockType["CGSSessionScreenIsLocked"] = "false"
+        #expect(MacOSSessionChecker.evaluateSessionDictionary(badLockType, callerUID: 501).isScreenLocked == true)
+
+        var wrongUID = validDict
+        wrongUID["kCGSSessionUserIDKey"] = NSNumber(value: 502)
+        #expect(MacOSSessionChecker.evaluateSessionDictionary(wrongUID, callerUID: 501).isScreenLocked == true)
     }
 }
