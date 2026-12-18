@@ -150,13 +150,24 @@ enum UIPayloadMapper {
             return item
         }
 
-        let memGB = metrics.map {
-            let gb = Double($0.physicalMemoryBytes) / (1024.0 * 1024.0 * 1024.0)
-            return (gb * 10).rounded() / 10
-        } ?? 0.0
+        let bytesPerMiB: Double = 1_048_576.0
+        let bytesPerGiB: Double = 1_073_741_824.0
+        let memGB: Double
+        let swapUsed: Double
+        let swapTotal: Double
+        if let metrics {
+            let rawGB = Double(metrics.physicalMemoryBytes) / bytesPerGiB
+            memGB = (rawGB * 10.0).rounded() / 10.0
+            let rawSwapUsed = Double(metrics.swapUsedBytes) / bytesPerMiB
+            swapUsed = (rawSwapUsed * 10.0).rounded() / 10.0
+            let rawSwapTotal = Double(metrics.swapTotalBytes) / bytesPerMiB
+            swapTotal = (rawSwapTotal * 10.0).rounded() / 10.0
+        } else {
+            memGB = 0.0
+            swapUsed = 0.0
+            swapTotal = 0.0
+        }
         let rawMachine = metrics?.hardwareModelName ?? "Mac"
-        let swapUsed = metrics.map { ((Double($0.swapUsedBytes) / (1024.0 * 1024.0)) * 10).rounded() / 10 } ?? 0.0
-        let swapTotal = metrics.map { ((Double($0.swapTotalBytes) / (1024.0 * 1024.0)) * 10).rounded() / 10 } ?? 0.0
 
         var d: [String: Any] = [
             "capturedAt": formatter.string(from: snap.capturedAt),

@@ -2152,9 +2152,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         }
         let m = snap.availability.metrics
         let cleanMachine = UIPayloadMapper.sanitizeCleanMachineName(m?.hardwareModelName ?? "Mac")
-        let memGB = m.map { ((Double($0.physicalMemoryBytes) / (1024.0 * 1024.0 * 1024.0)) * 10).rounded() / 10 } ?? 0.0
-        let swapUsed = m.map { Int((Double($0.swapUsedBytes) / (1024.0 * 1024.0)).rounded()) } ?? 0
-        let swapTotal = m.map { Int((Double($0.swapTotalBytes) / (1024.0 * 1024.0)).rounded()) } ?? 0
+        let bytesPerMiB: Double = 1_048_576.0
+        let bytesPerGiB: Double = 1_073_741_824.0
+        let memGB: Double
+        let swapUsed: Int
+        let swapTotal: Int
+        if let m {
+            let rawGB = Double(m.physicalMemoryBytes) / bytesPerGiB
+            memGB = (rawGB * 10.0).rounded() / 10.0
+            swapUsed = Int((Double(m.swapUsedBytes) / bytesPerMiB).rounded())
+            swapTotal = Int((Double(m.swapTotalBytes) / bytesPerMiB).rounded())
+        } else {
+            memGB = 0.0
+            swapUsed = 0
+            swapTotal = 0
+        }
         let timeFmt = DateFormatter()
         timeFmt.dateFormat = "yyyy-MM-dd HH:mm:ss"
         timeFmt.locale = Locale(identifier: "en_US_POSIX")
