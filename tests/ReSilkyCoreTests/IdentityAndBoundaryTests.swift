@@ -541,7 +541,8 @@ struct IdentityAndBoundaryTests {
 
             // Refresh snapshot when app is gone
             let postSnap = await executor.captureSnapshot(windowGeneration: 1)
-            #expect(!postSnap.targets.contains(where: { $0.id == "dyn_com_example_studio" }))
+            let stillHasStudio = postSnap.targets.contains { $0.id == "dyn_com_example_studio" }
+            #expect(!stillHasStudio)
 
             // Original signature still passes manual recovery
             #expect(await executor.verifyManualLaunchTarget(targetID: "dyn_com_example_studio", candidateURL: appURL) == .success(appURL))

@@ -330,9 +330,12 @@ struct ReducerConcurrencyAndPlatformTests {
         let snap = await executor.captureSnapshot(windowGeneration: 1)
         let spellTarget = snap.targets.first(where: { $0.id == "applespell" })
         #expect(spellTarget?.maxElapsedSeconds == 3600)
-        #expect(snap.protected.contains(where: { $0.name == "WindowServer" && $0.rssMiB == 245.5 }))
-        #expect(snap.clues.contains(where: { $0.category == .longRunningCLI && $0.pid == 6302 }))
-        #expect(!snap.targets.contains(where: { $0.id.contains("windowserver") || $0.id.contains("orphan") }))
+        let hasWindowServer = snap.protected.contains { $0.name == "WindowServer" && $0.rssMiB == 245.5 }
+        let hasLongRunningCLIClue = snap.clues.contains { $0.category == .longRunningCLI && $0.pid == 6302 }
+        let hasProtectedInTargets = snap.targets.contains { $0.id.contains("windowserver") || $0.id.contains("orphan") }
+        #expect(hasWindowServer)
+        #expect(hasLongRunningCLIClue)
+        #expect(!hasProtectedInTargets)
     }
 
     @Test("etime 时长解析与本机只读 sampleReadOnlyRuntimeMetrics 采集")
