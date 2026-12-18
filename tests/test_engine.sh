@@ -154,7 +154,12 @@ print(
 PY
 
 echo "=== [5/5] WebKit lifecycle --selftest-lifecycle verification ==="
-LC_OUT="$("${BIN_PATH}" --selftest-lifecycle)"
+LC_OUT=""
+if ! LC_OUT="$("${BIN_PATH}" --selftest-lifecycle)"; then
+  echo "ERROR: --selftest-lifecycle exited non-zero:" >&2
+  printf '%s\n' "${LC_OUT}" >&2
+  exit 1
+fi
 python3 - "${LC_OUT}" <<'PY'
 import json, sys
 

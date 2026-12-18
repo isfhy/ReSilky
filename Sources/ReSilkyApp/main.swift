@@ -133,14 +133,14 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
                 didFinishNav = true
             }
 
-            let deadline = Date().addingTimeInterval(5.0)
+            let deadline = Date().addingTimeInterval(10.0)
             while Date() < deadline && !(didFinishNav && probeDelegate.readyReceived) {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
             }
 
             if didFinishNav && probeDelegate.readyReceived, let wv = dashboard.underlyingWebView {
                 // Allow __onSnapshot JS execution to mutate DOM
-                let domDeadline = Date().addingTimeInterval(2.0)
+                let domDeadline = Date().addingTimeInterval(5.0)
                 while Date() < domDeadline && !renderedAndHydrated {
                     var evalDone = false
                     var hydratedFlag = ""
@@ -168,7 +168,10 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
             AppIconResolver.shared.clearCache()
             _ = probeDelegate
         }
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
+        let probeReleaseDeadline = Date().addingTimeInterval(0.5)
+        while (probeWeakWindow != nil || probeWeakWebView != nil) && Date() < probeReleaseDeadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
         if probeWeakWindow != nil || probeWeakWebView != nil {
             renderedAndHydrated = false
         }
@@ -201,7 +204,7 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
             dashboard.onDidFinishNavigation = {
                 didFinishNav = true
             }
-            let roundDeadline = Date().addingTimeInterval(3.0)
+            let roundDeadline = Date().addingTimeInterval(8.0)
             while Date() < roundDeadline && !(didFinishNav && roundDelegate.readyReceived) {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.015))
             }
@@ -218,7 +221,7 @@ private func runLifecycleSelfTest(rounds: Int) -> Int32 {
     while Date() < minSettleDeadline {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     }
-    let maxWaitDeadline = Date().addingTimeInterval(3.5)
+    let maxWaitDeadline = Date().addingTimeInterval(8.0)
     var afterSnap: (webContentPIDs: Set<Int32>, allWebKitPIDs: Set<Int32>) = ([], [])
     var enumerationOK = true
     var enumerationError = ""

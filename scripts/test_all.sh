@@ -70,7 +70,12 @@ bash "${ROOT_DIR}/tests/test_engine.sh"
 
 if [[ ${RUN_FULL} -eq 1 ]]; then
   echo "=== [Gate 5/6] Running 50-round WebKit lifecycle & phys_footprint stress test ==="
-  LC50_OUT="$("${ROOT_DIR}/ReSilky.app/Contents/MacOS/ReSilky" --selftest-lifecycle --rounds=50)"
+  LC50_OUT=""
+  if ! LC50_OUT="$("${ROOT_DIR}/ReSilky.app/Contents/MacOS/ReSilky" --selftest-lifecycle --rounds=50)"; then
+    echo "ERROR: 50-round --selftest-lifecycle exited non-zero:" >&2
+    printf '%s\n' "${LC50_OUT}" >&2
+    exit 1
+  fi
   python3 - "${LC50_OUT}" <<'PY'
 import json, sys
 
