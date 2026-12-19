@@ -10,15 +10,15 @@
     <a href="https://github.com/isfhy/ReSilky/releases"><img src="https://img.shields.io/github/v/release/isfhy/ReSilky?include_prereleases&style=flat-square&label=release&color=0D9488" alt="Release" /></a>
   </p>
   <p>
-    <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <strong>繁體中文</strong>
+    <a href="README.md">简体中文</a> · <strong>繁體中文</strong> · <a href="README.en.md">English</a>
   </p>
 </div>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/overview-light.png" />
-    <img src="assets/screenshots/overview-light.png" alt="ReSilky 概覽介面" width="860" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-zh-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/overview-zh-light.png" />
+    <img src="assets/screenshots/overview-zh-light.png" alt="ReSilky 概覽介面" width="860" />
   </picture>
 </p>
 
@@ -34,9 +34,9 @@ Mac 連續開機一兩週不重啟，實體記憶體明明還剩一半，切換�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/targets-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/targets-light.png" />
-    <img src="assets/screenshots/targets-light.png" alt="ReSilky 清理項目與三檔分級" width="860" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/targets-zh-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/targets-zh-light.png" />
+    <img src="assets/screenshots/targets-zh-light.png" alt="ReSilky 清理項目與三檔分級" width="860" />
   </picture>
 </p>
 

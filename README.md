@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/AppIcon-1024.png" width="88" height="88" alt="ReSilky" />
   <h1>ReSilky</h1>
-  <p>A lightweight macOS 14+ utility for refreshing sluggish background services and reading real resource clues without rebooting.</p>
+  <p>面向 macOS 14+ 的轻量原生后台轻刷新与资源线索工具，长开机不重启也能保持顺滑。</p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14.0%2B-111827?style=flat-square" alt="macOS 14.0+" />
     <img src="https://img.shields.io/badge/Swift-6-111827?style=flat-square" alt="Swift 6" />
@@ -10,56 +10,56 @@
     <a href="https://github.com/isfhy/ReSilky/releases"><img src="https://img.shields.io/github/v/release/isfhy/ReSilky?include_prereleases&style=flat-square&label=release&color=0D9488" alt="Release" /></a>
   </p>
   <p>
-    <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a>
+    <strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a>
   </p>
 </div>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/overview-light.png" />
-    <img src="assets/screenshots/overview-light.png" alt="ReSilky Overview" width="860" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-zh-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/overview-zh-light.png" />
+    <img src="assets/screenshots/overview-zh-light.png" alt="ReSilky 概览界面" width="860" />
   </picture>
 </p>
 
-## Why I Built ReSilky
+## 为什么做 ReSilky
 
-After a Mac stays up for a week or two without rebooting, half your RAM can still be free while window switching, input methods, or QuickLook previews start dragging. Most of the time you are not out of memory; a few stateless peripheral helpers have piled up stale state, or Spotlight, `WindowServer`, and swap pressure are quietly chewing through CPU.
+Mac 连开一两周不重启，物理内存明明还剩一半，切窗口、呼出输入法或者按空格预览文件还是会发粘。很多时候不是内存不够，而是几个无状态外围服务挂久了状态积压，或者 Spotlight、`WindowServer`、Swap 正在吃负载。
 
-Running `sudo purge` only flushes useful filesystem caches and makes the machine slower right after. Blind `pkill` scripts break active sync clients or kill unsaved work. ReSilky takes a calmer route: it surfaces real bottlenecks first, verifies every target's kernel path and code signature right before acting, refreshes only safe helpers, and reports `after - before` MiB changes honestly (including `+MiB` rebounds).
+拿 `sudo purge` 暴力清缓存只会让文件系统刚清完更慢，拿 `pkill` 盲杀又容易弄丢未保存草稿或打断云盘同步。ReSilky 的思路很克制：先把真实的卡顿线索摆出来，再对核验过内核路径与代码签名的安全目标做轻刷新，完成后按 `后值 - 前值` 如实给出 MiB 变化（反弹 `+MiB` 也照实显示）。
 
 ---
 
-## Tiers & Safety Boundaries
+## 三档分组与安全边界
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/targets-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/targets-light.png" />
-    <img src="assets/screenshots/targets-light.png" alt="ReSilky Targets and Three-Tier Grouping" width="860" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/targets-zh-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/targets-zh-light.png" />
+    <img src="assets/screenshots/targets-zh-light.png" alt="ReSilky 清理项与三档分级" width="860" />
   </picture>
 </p>
 
-| Tier | Scope | How It Acts |
+| 分级 | 覆盖范围 | 处理方式 |
 | :--- | :--- | :--- |
-| **Tier 1 · Batch Refresh** | Defaults to 6 built-in helpers (`QuickLook`, `AppleSpell`, `NotificationCenter`, `SogouInput`, `SCIM`, `Dock`). Also ships 4 optional tools and 4 Quick Rescue items. | One-click refresh for stateless daemons; drag Tier 2 apps here if you want them in a batch. Primary apps (browsers, IDEs, office suites, mail) auto-lock for confirmation the first time they are moved in. |
-| **Tier 2 · Manual Single** | Running third-party `.app` bundles under `/Applications`, `~/Applications`, and Homebrew Caskroom (`>= 20 MiB` kernel floor; UI slider filters `50–500 MiB` with an option to show smaller apps). | Standard `NSRunningApplication.terminate()` only so apps handle unsaved prompts themselves. Never escalates to `SIGTERM`, `SIGINT`, or `SIGKILL`. Optional one-shot reopen or always-confirm lock. |
-| **Tier 3 · System Locks** | 7 compiled-in locks: `WindowServer`, `loginwindow`, `mds_stores`, `fileproviderd`/`cloudd`/`bird`/`FileProvider.appex`, Synology `FinderHelper`/`FinderSync`/`SynologyDriveFileProvider`, `WebKit`, headless CLI agents (`agy`/`codex`/`claude`), `ReSilky` itself, plus root and cross-UID processes. | Hard-coded into the binary. Cannot be unlocked by external rules or user settings. |
+| **第一档 · 一键轻刷** | 默认收录 6 项内置安全服务（`QuickLook`、`AppleSpell`、`NotificationCenter`、`SogouInput`、`SCIM`、`Dock`），另有 4 项可选工具与 4 项卡顿急救目标。 | 一键批量轻刷无状态服务；第二档的第三方应用可拖入此档一起处理。浏览器、IDE、办公软件等主力应用首次移入时会自动上锁，每次执行前仍需确认。 |
+| **第二档 · 手动单点** | 自动发现 `/Applications`、`~/Applications` 与 Homebrew Caskroom 下运行中的独立第三方 `.app`（内核底线 `20 MiB`，界面滑块筛选 `50–500 MiB` 且支持展开门槛外应用）。 | 默认仅发送标准 `NSRunningApplication.terminate()` 优雅退出（未保存内容由软件自己弹窗挽留），绝不对第三方应用发送 `SIGTERM`/`SIGINT`/`SIGKILL`。可选单次重开或加锁保护。 |
+| **第三档 · 系统绝对禁区** | 7 类编译期硬锁进程：`WindowServer`、`loginwindow`、`mds_stores`、`fileproviderd`/`cloudd`/`bird`/`FileProvider.appex`、群晖 `FinderHelper`/`FinderSync`/`SynologyDriveFileProvider`、`WebKit`、无窗 CLI Agent（`agy`/`codex`/`claude`）、`ReSilky` 自身以及 root/跨 UID 进程。 | 直接写死在二进制中，任何外部规则或界面设置都无法解锁。 |
 
-### Under the Hood
+### 工程实现要点
 
-- **No `sudo`, no `pkill`:** Everything runs strictly under your current `getuid()`. Targets are bound via `proc_pidpath`, `proc_bsdinfo` (`uid` and start time), and `Security.framework` `SecCode` (`Apple Anchor` / `Team ID` / `Signing ID`), then re-checked within a `0.25s` monotonic budget alongside live session lock state right before every action or reopen.
-- **Synology Drive 4-factor guard:** Checks `t0 → t1` CPU (`> 1.0%`), disk I/O (`> 0` bytes), `daemon.log` readability, and a 60-second log write cooldown. If any check trips or is unreadable, Synology Drive is skipped without touching Finder extensions.
-- **Offline UI & small footprint:** Strict offline CSP (`default-src 'none'`), zero `innerHTML`, and zero telemetry (GitHub Releases is contacted only when you manually click Check Updates). Optional Menu Bar mode destroys `WKWebView` synchronously on window close (`phys_footprint <= 30 MB`, `0` leftover renderer processes). Universal `arm64 + x86_64` bundle stays around `2.0 MB` (`2.5 MB` soft warning / `3.0 MB` hard cap).
-- **Privacy & localization:** Built-in English, Simplified Chinese, and Traditional Chinese UI with Light / Dark / System themes. Masks real hostnames behind a generic model label by default and strips sensitive details from copied reports.
+- **零 `sudo`、零 `pkill`**：全程在当前用户态（`getuid()`）运行。通过 `proc_pidpath`、`proc_bsdinfo`（UID 与启动时间）和 `Security.framework` `SecCode` 锁定进程身份，每次动作与重开前都在 `0.25s` 单调耗时上限内再次复核五元组、签名与实时锁屏会话状态。
+- **群晖四重防打断**：`Synology Drive` 动作前同时检查 `t0 → t1` CPU（`> 1.0%`）、磁盘 I/O（`> 0`）、`daemon.log` 可读性与 60 秒写入冷静期；任一条件触发或日志不可读立刻跳过，永不碰 Finder 扩展。
+- **离线前端与轻驻内存**：严格离线 CSP（`default-src 'none'`）、零 `innerHTML`、零遥测（仅手动点击「检查更新」时请求 GitHub Releases）。开启菜单栏常驻后，关闭主窗同步销毁 `WKWebView`（`phys_footprint <= 30 MB`、0 渲染残留）；Universal 双架构整包约 `2.0 MB`（`2.5 MB` 软警报 / `3.0 MB` 硬上限）。
+- **默认隐私与三语**：支持简体中文、繁體中文、English 与浅色 / 深色 / 跟随系统主题；默认用通用型号名代替真实主机名，复制诊断报告自动脱敏。
 
 ---
 
-## Install
+## 安装与构建
 
-### Build from Source (Recommended)
+### 从源码构建（推荐）
 
-Requires `macOS 14.0+` and Xcode (or Command Line Tools + `node` + `python3`; `Pillow` is only needed if you regenerate `assets/AppIcon*` via `scripts/build_icon.py`). Local builds skip Gatekeeper quarantine prompts completely.
+需要 `macOS 14.0+` 与 Xcode（或仅装 Command Line Tools + `node` + `python3`；只有重新生成 `assets/AppIcon*` 时才需要 `Pillow`）。本地编出来的 `.app` 没有下载隔离属性，双击直接运行。
 
 ```bash
 git clone https://github.com/isfhy/ReSilky.git
@@ -68,69 +68,69 @@ bash scripts/build.sh
 open ReSilky.app
 ```
 
-### Download Prebuilt Release
+### 下载预编译包
 
-Prebuilt Universal `.dmg` and `.zip` packages are ad-hoc signed open-source builds:
+目前 Releases 里的 Universal `.dmg` / `.zip` 属于未经过 Apple 公证的 `ad-hoc` 签名开源包：
 
-1. Grab `ReSilky-<version>-universal.dmg` (or `.zip`) and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/isfhy/ReSilky/releases), then verify the checksum:
+1. 从 [GitHub Releases](https://github.com/isfhy/ReSilky/releases) 下载 `ReSilky-<version>-universal.dmg`（或 `.zip`）以及 `SHA256SUMS.txt`，先核对摘要：
    ```bash
    shasum -a 256 -c --ignore-missing SHA256SUMS.txt
    ```
-2. Drag `ReSilky.app` into `/Applications`.
+2. 将 `ReSilky.app` 拖进 `/Applications`。
 
 > [!WARNING]
-> **First launch of an unnotarized build on macOS 15+:** Right-click Open no longer bypasses Gatekeeper, and **Open Anyway** stays hidden until macOS blocks the app once. Double-click `ReSilky.app`, click **Done** (do **not** move to Trash), open **System Settings → Privacy & Security → Security**, then click **Open Anyway** and confirm with your password.
+> **macOS 15+ 首次打开免公证版本：** 右键「打开」已不再绕过 Gatekeeper，且必须先触发一次拦截才会出现放行按钮。先双击 `ReSilky.app` 并点击 **完成**（切勿点击「移到废纸篓」），再到 **系统设置 → 隐私与安全性 → 安全性** 里点击 **仍要打开** 并输入登录密码。
 
 > [!NOTE]
-> A Homebrew Cask tap (`isfhy/homebrew-tap`) is planned once Apple Developer ID notarization is enabled.
+> Homebrew Tap（`isfhy/homebrew-tap`）会在后续接入 Apple Developer ID 公证后提供。
 
 ---
 
-## Reference
+## 折叠参考
 
 <details>
-<summary><code>resilky://</code> URL Scheme (Raycast, Shortcuts, Terminal)</summary>
+<summary><code>resilky://</code> URL Scheme（Raycast / 快捷指令 / 终端唤起）</summary>
 
-All bypass parameters (`auto`, `force`, `silent`, `kill`, etc.) are stripped by `ReSilkyURLRouter`. Quick Rescue and locked items always ask for confirmation; batch refresh asks by default unless Skip Confirm is enabled in Settings.
+`ReSilkyURLRouter` 会主动剥离 `auto`、`force`、`silent`、`kill` 等越权参数。卡顿急救与上锁应用始终强制确认；第一档批量默认确认，仅在设置里开启「跳过确认」后才会直出。
 
-| URL | Behavior |
+| URL | 行为说明 |
 | :--- | :--- |
-| `resilky://`, `resilky://open`, `resilky://home`, `resilky://overview` | Open window on Overview |
-| `resilky://targets`, `resilky://cleanup` | Jump to Targets |
-| `resilky://rescue` | Jump to Quick Rescue |
-| `resilky://logs` | Jump to Activity Logs |
-| `resilky://settings` | Jump to Settings |
-| `resilky://status?subtab=overview\|protected\|logs` | Legacy alias mapped to Overview, Targets (Protected drawer), or Activity Logs |
-| `resilky://refresh?preset=safe` | Preselect built-in `safe` services on Targets for confirmation |
-| `resilky://refresh?targets=quicklook,dock` | Preselect specific whitelisted target IDs for manual confirmation |
-| `resilky://repair?target=finder` | Open Quick Rescue focused on `finder`, `control_center`, `system_ui_server`, or `pboard` |
+| `resilky://`、`resilky://open`、`resilky://home`、`resilky://overview` | 唤起主窗口并打开概览页 |
+| `resilky://targets`、`resilky://cleanup` | 跳转清理项列表 |
+| `resilky://rescue` | 跳转卡顿急救页 |
+| `resilky://logs` | 跳转操作记录页 |
+| `resilky://settings` | 跳转设置页 |
+| `resilky://status?subtab=overview\|protected\|logs` | 兼容别名：分别映射至概览、清理项（展开系统禁区）或操作记录 |
+| `resilky://refresh?preset=safe` | 打开清理项并预选内置 `safe` 服务等待确认 |
+| `resilky://refresh?targets=quicklook,dock` | 预选白名单内的指定目标等待确认 |
+| `resilky://repair?target=finder` | 打开卡顿急救并聚焦 `finder`、`control_center`、`system_ui_server` 或 `pboard` |
 
 </details>
 
 <details>
-<summary>Project Structure & Local Quality Gates</summary>
+<summary>目录结构与本地全量门禁</summary>
 
 ```text
 ReSilky/
-├── Package.swift                 # SwiftPM 6.0 manifest (macOS 14.0+, zero external dependencies)
+├── Package.swift                 # SwiftPM 6.0 工程定义（macOS 14.0+，零外部依赖）
 ├── Sources/
-│   ├── ReSilkyCore/              # [GPL-3.0-only] Pure Swift kernel (zero UI/WebKit imports)
-│   ├── ReSilkyPlatform/          # [GPL-3.0-only] libproc, SecCode, t0→t1 guardrails, NSWorkspace
-│   └── ReSilkyApp/               # [GPL-3.0-only] AppKit host, NSStatusItem, WKWebView, ui.html
-├── assets/                       # AppIcon, InstallGuide.html, and README screenshots
-├── rules/                        # [MIT] Community rule catalog (Schema v2, de-escalation only)
-├── tests/                        # Swift Testing regression suite & bundle verification
-└── scripts/                      # Universal build, DMG/ZIP packager, privacy scan, gate runner
+│   ├── ReSilkyCore/              # [GPL-3.0-only] 纯 Swift 安全内核（零 UI/WebKit 导入）
+│   ├── ReSilkyPlatform/          # [GPL-3.0-only] libproc、SecCode、t0→t1 护栏、NSWorkspace
+│   └── ReSilkyApp/               # [GPL-3.0-only] AppKit 宿主、菜单栏浮层、WKWebView、ui.html
+├── assets/                       # 应用图标、安装指引与 README 截图
+├── rules/                        # [MIT] 社区规则目录（Schema v2，只降权不提权）
+├── tests/                        # Swift Testing 安全回归测试与产物门禁校验
+└── scripts/                      # 双架构编译、DMG/ZIP 打包、隐私扫描与门禁脚本
 ```
 
 ```bash
-# Core purity, Swift Testing, Universal build, selftest, and privacy scan
+# 提交级门禁（内核纯净度 + Swift Testing + 双架构编译 + 引擎自测 + 隐私扫描）
 bash scripts/test_all.sh
 
-# Full release gates (adds 50-round WebKit lifecycle & <= 30 MB footprint stress test)
+# 发版级全量门禁（追加 50 轮 WebKit 开关窗与 <= 30 MB 驻留压测）
 bash scripts/test_all.sh --full
 
-# Package Universal DMG + ZIP + SHA256SUMS.txt
+# 打包 Universal DMG + ZIP + SHA256SUMS.txt
 bash scripts/package_dmg.sh
 ```
 
@@ -138,13 +138,13 @@ bash scripts/package_dmg.sh
 
 ---
 
-## License, Trademarks & Contributing
+## 协议、商标与参与贡献
 
-- **Code (`Sources/`, `tests/`, `scripts/`):** [`GPL-3.0-only`](LICENSE)
-- **Rules (`rules/`):** [`MIT License`](rules/LICENSE-MIT)
-- **Trademarks:** See [`TRADEMARKS.md`](TRADEMARKS.md). The `ReSilky` name, app icon, and `com.isfhy.resilky` identifier are reserved by **imFei (`@isfhy`)**; modified builds and forks must use a different name, icon, and Bundle ID.
-- **Rules PRs (No CLA):** Additions or fixes to `rules/builtin_rules.json` (plus its auto-synced mirror `Sources/ReSilkyApp/Resources/builtin_rules.json`) are welcome under `MIT` with a real-Mac signature check; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- **Engine Policy (Issue-First):** External PRs are not merged into `Sources/`, `tests/`, `scripts/`, or `Package.swift`. Open a GitHub Issue with reproduction details so verified fixes can be implemented cleanly and credited in release notes. Report security vulnerabilities privately via [`SECURITY.md`](SECURITY.md).
+- **核心源码（`Sources/`、`tests/`、`scripts/`）：** [`GPL-3.0-only`](LICENSE)
+- **规则目录（`rules/`）：** [`MIT License`](rules/LICENSE-MIT)
+- **商标声明：** 详见 [`TRADEMARKS.md`](TRADEMARKS.md)。`ReSilky` 名称、应用图标与 `com.isfhy.resilky` 标识归 **imFei (`@isfhy`)** 保留；二次修改或衍生分发需更换名称、图标与 Bundle ID。
+- **规则 PR（免签 CLA）：** 欢迎向 `rules/builtin_rules.json` 提交新软件规则或字段修正（随 PR 同步的镜像 `Sources/ReSilkyApp/Resources/builtin_rules.json` 豁免于内核限制），请在实机核验签名后按 [`CONTRIBUTING.md`](CONTRIBUTING.md) 提交。
+- **内核仅收 Issue：** 为保证进程安全不变量与单作者维护清晰度，`Sources/`、`tests/`、`scripts/`、`Package.swift` 不直接合并外部代码 PR。请直接提交 Issue 描述复现步骤与线索，确认修复后会在 Release Notes 正式署名致谢；安全漏洞请走 [`SECURITY.md`](SECURITY.md) 私密通告。
 
 <!-- Star History: uncomment once the repository reaches 30+ stars
 <details>

@@ -100,7 +100,7 @@ FORBIDDEN_WALK_NAMES = {".DS_Store", "__pycache__", ".resilky_build_tmp"}
 WHITELIST_FILES = [
     "Package.swift",
     "README.md",
-    "README.zh-CN.md",
+    "README.en.md",
     "README.zh-TW.md",
     "LICENSE",
     "TRADEMARKS.md",
