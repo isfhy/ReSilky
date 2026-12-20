@@ -31,7 +31,13 @@ enum UIPayloadMapper {
         targetIDs: [String],
         focusTargetID: String?,
         strippedUnsafeParams: [String],
-        source: String
+        source: String,
+        isExternalPreselection: Bool = false,
+        hadExplicitTargets: Bool = false,
+        externalOriginTargetIDs: [String] = [],
+        externalPreselectionExpired: Bool = false,
+        nativeSelectionEpoch: UInt64? = nil,
+        appliedClientSelectionRev: UInt64? = nil
     ) -> [String: Any] {
         var d: [String: Any] = [
             "kind": kind,
@@ -39,8 +45,14 @@ enum UIPayloadMapper {
             "presetSafe": presetSafe,
             "targetIDs": targetIDs,
             "strippedUnsafeParams": strippedUnsafeParams,
-            "source": source
+            "source": source,
+            "isExternalPreselection": isExternalPreselection,
+            "hadExplicitTargets": hadExplicitTargets,
+            "externalOriginTargetIDs": externalOriginTargetIDs,
+            "externalPreselectionExpired": externalPreselectionExpired
         ]
+        if let nativeSelectionEpoch { d["nativeSelectionEpoch"] = NSNumber(value: nativeSelectionEpoch) }
+        if let appliedClientSelectionRev { d["appliedClientSelectionRev"] = NSNumber(value: appliedClientSelectionRev) }
         if let subtab { d["subtab"] = subtab }
         if let focusTargetID { d["focusTargetID"] = focusTargetID }
         return d
@@ -52,7 +64,10 @@ enum UIPayloadMapper {
         ruleLoadResult: RuleLoadResult,
         preferencesDict: [String: Any],
         ledgerDict: [String: Any],
-        isStalePreInjected: Bool = false
+        isStalePreInjected: Bool = false,
+        selectionState: SessionSelectionSnapshot? = nil,
+        nativeSelectionEpoch: UInt64? = nil,
+        appliedClientSelectionRev: UInt64? = nil
     ) -> [String: Any] {
         let appVersion = (Bundle.main.object(forInfoDictionaryKey: "ReSilkyDisplayVersion") as? String)
             ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
@@ -66,6 +81,14 @@ enum UIPayloadMapper {
             "ledger": ledgerDict,
             "snapshot": mapSnapshotOnlyDict(snap, forceDisableExecute: isStalePreInjected)
         ]
+        if let selectionState {
+            d["resolvedTier1SelectedIDs"] = selectionState.resolved.selectedTargetIDs
+            d["isExternalPreselection"] = selectionState.isExternalActive
+            d["externalOriginTargetIDs"] = selectionState.externalOriginTargetIDs
+            d["externalPreselectionExpired"] = selectionState.externalExpired
+        }
+        if let nativeSelectionEpoch { d["nativeSelectionEpoch"] = NSNumber(value: nativeSelectionEpoch) }
+        if let appliedClientSelectionRev { d["appliedClientSelectionRev"] = NSNumber(value: appliedClientSelectionRev) }
         if let reason = ruleLoadResult.rejectionReason {
             d["ruleRejectionReason"] = reason
         }
@@ -170,6 +193,7 @@ enum UIPayloadMapper {
         let rawMachine = metrics?.hardwareModelName ?? "Mac"
 
         var d: [String: Any] = [
+            "snapshotID": NSNumber(value: forceDisableExecute ? UInt64(0) : snap.snapshotID),
             "capturedAt": formatter.string(from: snap.capturedAt),
             "windowGeneration": NSNumber(value: snap.windowGeneration),
             "available": snap.availability.isAvailable,
@@ -277,7 +301,10 @@ enum UIPayloadMapper {
         orderedTargetIDs: [String],
         durationSeconds: Double,
         ledgerDict: [String: Any],
-        afterSnapshotDict: [String: Any]
+        afterSnapshotDict: [String: Any],
+        selectionState: SessionSelectionSnapshot? = nil,
+        nativeSelectionEpoch: UInt64? = nil,
+        appliedClientSelectionRev: UInt64? = nil
     ) -> [String: Any] {
         let targetSteps = ResultReducer.summarizeByTarget(
             steps: report.steps,
@@ -298,6 +325,14 @@ enum UIPayloadMapper {
             "ledger": ledgerDict,
             "afterSnapshot": afterSnapshotDict
         ]
+        if let selectionState {
+            d["resolvedTier1SelectedIDs"] = selectionState.resolved.selectedTargetIDs
+            d["isExternalPreselection"] = selectionState.isExternalActive
+            d["externalOriginTargetIDs"] = selectionState.externalOriginTargetIDs
+            d["externalPreselectionExpired"] = selectionState.externalExpired
+        }
+        if let nativeSelectionEpoch { d["nativeSelectionEpoch"] = NSNumber(value: nativeSelectionEpoch) }
+        if let appliedClientSelectionRev { d["appliedClientSelectionRev"] = NSNumber(value: appliedClientSelectionRev) }
         if let rejected = report.rejectedReason?.rawValue { d["rejectedReason"] = rejected }
         if let before = report.summary.beforeRSSMiB { d["beforeRSSMiB"] = safeNum(before) }
         if let after = report.summary.afterRSSMiB { d["afterRSSMiB"] = safeNum(after) }
@@ -310,6 +345,7 @@ enum UIPayloadMapper {
         stale["isStalePreInjected"] = true
         if var snap = stale["snapshot"] as? [String: Any] {
             snap["canExecute"] = false
+            snap["snapshotID"] = NSNumber(value: UInt64(0))
             stale["snapshot"] = snap
         }
         guard JSONSerialization.isValidJSONObject(stale),

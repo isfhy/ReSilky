@@ -18,9 +18,12 @@ public actor SafeExecutor {
     private let clock: any ClockProviding
 
     private var currentWindowGeneration: UInt64 = 0
+    private var snapshotIDCounter: UInt64 = 0
     private var latestSnapshotValue: SystemSnapshot?
     private var latestT0Synology: SynologyBaselineSnapshot?
     private var dynamicTargetsByID: [String: DiscoveredAppEntry] = [:]
+    private var snapshotRuleInstancesByID: [String: [ProcessIdentity]] = [:]
+    private var disabledRuleIDs: Set<String>
     private var recoveryIdentitiesByTargetID: [String: RecoveryIdentityRecord] = [:]
     private var pendingPlans: [UUID: ExecutionPlan] = [:]
     private var consumedPlanIDs: Set<UUID> = []
@@ -58,7 +61,8 @@ public actor SafeExecutor {
         appDiscovery: any AppDiscoveryProviding,
         sessionChecker: any SystemSessionChecking,
         metricsCollector: any SystemMetricsCollecting,
-        clock: any ClockProviding = SystemClock()
+        clock: any ClockProviding = SystemClock(),
+        disabledRuleIDs: Set<String> = []
     ) {
         self.catalog = catalog
         self.processInspector = processInspector
@@ -69,6 +73,19 @@ public actor SafeExecutor {
         self.sessionChecker = sessionChecker
         self.metricsCollector = metricsCollector
         self.clock = clock
+        self.disabledRuleIDs = disabledRuleIDs
+    }
+
+    public func setDisabledRuleIDs(_ ids: Set<String>) {
+        disabledRuleIDs = ids
+    }
+
+    private func isDisabledByEmergencyPolicy(rule: TargetRule) -> Bool {
+        if disabledRuleIDs.isEmpty { return false }
+        if disabledRuleIDs.contains(rule.id) || disabledRuleIDs.contains(rule.identity.bundleId) {
+            return true
+        }
+        return rule.identity.allBundleIDs.contains { disabledRuleIDs.contains($0) }
     }
 
     public func boundBundleURL(forTargetID id: String) -> URL? {
@@ -100,6 +117,9 @@ public actor SafeExecutor {
 
     public func captureSnapshot(windowGeneration: UInt64) -> SystemSnapshot {
         currentWindowGeneration = max(currentWindowGeneration, windowGeneration)
+        snapshotIDCounter &+= 1
+        if snapshotIDCounter == 0 { snapshotIDCounter = 1 }
+        let assignedSnapshotID = snapshotIDCounter
         let now = clock.now()
         let session = sessionChecker.currentSessionState()
 
@@ -118,6 +138,8 @@ public actor SafeExecutor {
             )
             latestSnapshotValue = snap
             latestT0Synology = nil
+            snapshotRuleInstancesByID = [:]
+            dynamicTargetsByID = [:]
             return snap
         }
 
@@ -133,6 +155,8 @@ public actor SafeExecutor {
             )
             latestSnapshotValue = snap
             latestT0Synology = nil
+            snapshotRuleInstancesByID = [:]
+            dynamicTargetsByID = [:]
             return snap
         }
         let availability = metricsCollector.collectMetrics(from: allProcesses, runtimeSamples: runtimeSamples)
@@ -146,6 +170,8 @@ public actor SafeExecutor {
             )
             latestSnapshotValue = snap
             latestT0Synology = nil
+            snapshotRuleInstancesByID = [:]
+            dynamicTargetsByID = [:]
             return snap
         }
 
@@ -160,6 +186,7 @@ public actor SafeExecutor {
         )
 
         var targetSnapshots: [TargetSnapshot] = []
+        var capturedRuleInstances: [String: [ProcessIdentity]] = [:]
         var coveredBundleIDs = Set<String>()
         var coveredBundleURLs = Set<URL>()
 
@@ -172,6 +199,7 @@ public actor SafeExecutor {
                 userProcesses: userProcesses,
                 preferredBundleURL: nil
             )
+            capturedRuleInstances[rule.id] = resolved.snapshotCandidates
             for url in resolved.installedURLs {
                 coveredBundleURLs.insert(url.standardizedFileURL)
             }
@@ -205,6 +233,7 @@ public actor SafeExecutor {
             ))
         }
 
+        snapshotRuleInstancesByID = capturedRuleInstances
         let discovered = discoverRunningAppBundles(
             from: userProcesses,
             runtimeSamples: runtimeSamples,
@@ -286,6 +315,7 @@ public actor SafeExecutor {
         let label = score >= 82 ? "丝滑流畅" : (score >= 65 ? "轻微积压" : "建议轻刷新")
 
         let snap = SystemSnapshot(
+            snapshotID: assignedSnapshotID,
             capturedAt: now,
             windowGeneration: windowGeneration,
             sessionState: session,
@@ -308,7 +338,9 @@ public actor SafeExecutor {
         preferredBundleURLs: [String: URL] = [:],
         actionOverrides: [String: TargetActionOverride] = [:],
         windowGeneration: UInt64,
-        sourceIsMainFrame: Bool
+        sourceIsMainFrame: Bool,
+        expectedSnapshotID: UInt64? = nil,
+        expectedSnapshotCapturedAt: Date? = nil
     ) -> Result<ExecutionPlan, SkipReason> {
         guard sourceIsMainFrame else {
             return .failure(.nonMainFrameRejected)
@@ -317,6 +349,12 @@ public actor SafeExecutor {
             return .failure(.staleWindowGeneration)
         }
         guard let snap = latestSnapshotValue, snap.canExecute else {
+            return .failure(.invalidOrExpiredPlan)
+        }
+        if let expectedSnapshotID, (expectedSnapshotID == 0 || snap.snapshotID != expectedSnapshotID) {
+            return .failure(.invalidOrExpiredPlan)
+        }
+        if let expectedSnapshotCapturedAt, snap.capturedAt != expectedSnapshotCapturedAt {
             return .failure(.invalidOrExpiredPlan)
         }
         let now = clock.now()
@@ -343,6 +381,15 @@ public actor SafeExecutor {
         for rule in catalog.targets where selectedSet.contains(rule.id) {
             orderedIDs.append(rule.id)
 
+            if isDisabledByEmergencyPolicy(rule: rule) {
+                selections[rule.id] = PlannedTargetGroup(
+                    rule: rule,
+                    processes: [],
+                    conflictReason: .protectedByHardcodedPolicy
+                )
+                continue
+            }
+
             if let protectedReason = HardcodedProtectionPolicy.isRuleTargetProtected(rule) {
                 selections[rule.id] = PlannedTargetGroup(
                     rule: rule,
@@ -357,7 +404,8 @@ public actor SafeExecutor {
                 rule: rule,
                 userProcesses: userProcesses,
                 preferredBundleURL: preferredBundleURLs[rule.id],
-                actionOverride: actionOverrides[rule.id]
+                actionOverride: actionOverrides[rule.id],
+                expectedInstances: snapshotRuleInstancesByID[rule.id] ?? []
             )
             selections[rule.id] = PlannedTargetGroup(
                 rule: rule,
@@ -369,12 +417,20 @@ public actor SafeExecutor {
         for id in selectedTargetIDs where selections[id] == nil {
             if let dynEntry = dynamicTargetsByID[id] {
                 orderedIDs.append(id)
-                selections[id] = resolveDiscoveredTargetForPlan(
-                    entry: dynEntry,
-                    userProcesses: userProcesses,
-                    callerUID: session.callerUID,
-                    actionOverride: actionOverrides[id]
-                )
+                if isDisabledByEmergencyPolicy(rule: dynEntry.rule) {
+                    selections[id] = PlannedTargetGroup(
+                        rule: dynEntry.rule,
+                        processes: [],
+                        conflictReason: .protectedByHardcodedPolicy
+                    )
+                } else {
+                    selections[id] = resolveDiscoveredTargetForPlan(
+                        entry: dynEntry,
+                        userProcesses: userProcesses,
+                        callerUID: session.callerUID,
+                        actionOverride: actionOverrides[id]
+                    )
+                }
             }
         }
 
@@ -645,6 +701,16 @@ public actor SafeExecutor {
         }
 
         if let conflict = group.conflictReason {
+            if !rule.guards.allSatisfy({ RuleRegistry.supportedGuards.contains($0) }) {
+                return [StepExecutionResult(
+                    targetID: rule.id,
+                    instanceKey: "",
+                    outcome: .skipped(.protectedByHardcodedPolicy),
+                    beforeRSSMiB: nil,
+                    afterRSSMiB: nil,
+                    message: "规则包含未知保护守卫，已按 Fail-Closed 跳过"
+                )]
+            }
             return [StepExecutionResult(
                 targetID: rule.id,
                 instanceKey: "",
@@ -652,6 +718,17 @@ public actor SafeExecutor {
                 beforeRSSMiB: nil,
                 afterRSSMiB: nil,
                 message: "目标存在保护或副本冲突，已安全跳过"
+            )]
+        }
+
+        if isDisabledByEmergencyPolicy(rule: rule) {
+            return [StepExecutionResult(
+                targetID: rule.id,
+                instanceKey: "",
+                outcome: .skipped(.protectedByHardcodedPolicy),
+                beforeRSSMiB: nil,
+                afterRSSMiB: nil,
+                message: "已按本地紧急停用列表跳过"
             )]
         }
 
@@ -1101,6 +1178,89 @@ public actor SafeExecutor {
                     afterRSSMiB: nil,
                     message: "等待期间会话已锁屏或切换，已停止发送备用中断"
                 )
+            }
+            if rule.guards.contains("skipIfActiveInputSourceHasVisibleWindow") {
+                if guardrailProbe.probeVisibleInputMethodWindow(bundleId: rule.identity.bundleId) != .clear {
+                    return StepExecutionResult(
+                        targetID: rule.id,
+                        instanceKey: key,
+                        outcome: .skipped(.activeInputWindowVisible),
+                        beforeRSSMiB: planned.beforeRSSMiB,
+                        afterRSSMiB: nil,
+                        message: "备用信号发出前检测到输入法窗口活跃或状态不可确认，已跳过"
+                    )
+                }
+                // Final post-probe re-verification without resetting reverifyStartMono
+                guard let finalIdentity = processInspector.inspectProcess(pid: liveIdentity.pid),
+                      finalIdentity.matchesTriplet(liveIdentity) else {
+                    return StepExecutionResult(
+                        targetID: rule.id,
+                        instanceKey: key,
+                        outcome: .skipped(.identityChanged),
+                        beforeRSSMiB: planned.beforeRSSMiB,
+                        afterRSSMiB: nil,
+                        message: "输入法窗口探测后进程已退出或身份已漂移，已停止发送备用中断"
+                    )
+                }
+                let finalSig = signatureVerifier.verifyRunningProcess(pid: liveIdentity.pid) ?? finalIdentity.signature
+                let mergedFinal = ProcessIdentity(
+                    pid: finalIdentity.pid,
+                    ppid: finalIdentity.ppid,
+                    uid: finalIdentity.uid,
+                    startTimeSec: finalIdentity.startTimeSec,
+                    startTimeUsec: finalIdentity.startTimeUsec,
+                    execPath: finalIdentity.execPath,
+                    bundleURL: finalIdentity.bundleURL ?? liveIdentity.bundleURL,
+                    bundleIdentifier: finalIdentity.bundleIdentifier ?? liveIdentity.bundleIdentifier,
+                    signature: finalSig,
+                    rusage: finalIdentity.rusage
+                )
+                if HardcodedProtectionPolicy.evaluate(mergedFinal, currentUID: expectedSession.callerUID).isProtected {
+                    return StepExecutionResult(
+                        targetID: rule.id,
+                        instanceKey: key,
+                        outcome: .skipped(.protectedByHardcodedPolicy),
+                        beforeRSSMiB: planned.beforeRSSMiB,
+                        afterRSSMiB: nil,
+                        message: "输入法窗口探测后命中内置硬保护策略，已停止发送备用中断"
+                    )
+                }
+                guard matchesExpectedSignature(
+                    finalSig,
+                    expectedTeamID: planned.expectedTeamID,
+                    requireApplePlatform: planned.requireApplePlatform,
+                    allowedSigningIDs: planned.allowedSigningIDs,
+                    allowAdHocIfNoTeamID: planned.allowDynamicSignatureBinding
+                ) else {
+                    return StepExecutionResult(
+                        targetID: rule.id,
+                        instanceKey: key,
+                        outcome: .skipped(.identityChanged),
+                        beforeRSSMiB: planned.beforeRSSMiB,
+                        afterRSSMiB: nil,
+                        message: "输入法窗口探测后代码签名不匹配，已停止发送备用中断"
+                    )
+                }
+                guard !sigVerificationTimedOut(since: reverifyStartMono) else {
+                    return StepExecutionResult(
+                        targetID: rule.id,
+                        instanceKey: key,
+                        outcome: .skipped(.identityChanged),
+                        beforeRSSMiB: planned.beforeRSSMiB,
+                        afterRSSMiB: nil,
+                        message: "输入法窗口探测及复核总耗时超时，已停止发送备用中断"
+                    )
+                }
+                guard isSessionValid(against: expectedSession) else {
+                    return StepExecutionResult(
+                        targetID: rule.id,
+                        instanceKey: key,
+                        outcome: .failedOrUnconfirmed(.exitTimedOut),
+                        beforeRSSMiB: planned.beforeRSSMiB,
+                        afterRSSMiB: nil,
+                        message: "输入法窗口探测期间会话已锁屏或切换，已停止发送备用中断"
+                    )
+                }
             }
             let intRC = actionController.sendInterruptToAppleService(pid: liveIdentity.pid)
             guard intRC == 0 else {
@@ -1603,6 +1763,7 @@ public actor SafeExecutor {
     private struct ResolvedTargetProcesses {
         let installedURLs: [URL]
         let actionable: [PlannedProcessTarget]
+        let snapshotCandidates: [ProcessIdentity]
         let boundBundleURL: URL?
         let conflictReason: SkipReason?
     }
@@ -1611,7 +1772,8 @@ public actor SafeExecutor {
         rule: TargetRule,
         userProcesses: [ProcessIdentity],
         preferredBundleURL: URL?,
-        actionOverride: TargetActionOverride? = nil
+        actionOverride: TargetActionOverride? = nil,
+        expectedInstances: [ProcessIdentity]? = nil
     ) -> ResolvedTargetProcesses {
         var installedURLs: [URL] = []
         if !rule.identity.isApplePlatform {
@@ -1664,12 +1826,15 @@ public actor SafeExecutor {
             }
         }
 
+        let allSnapshotCandidates = candidates.map(\.proc)
+
         if let preferred = preferredBundleURL?.standardizedFileURL {
             if !rule.identity.isApplePlatform {
                 if !installedURLs.isEmpty && !installedURLs.contains(preferred) {
                     return ResolvedTargetProcesses(
                         installedURLs: installedURLs,
                         actionable: [],
+                        snapshotCandidates: allSnapshotCandidates,
                         boundBundleURL: preferred,
                         conflictReason: .bundleConflictOrUpgrading
                     )
@@ -1681,6 +1846,7 @@ public actor SafeExecutor {
                     return ResolvedTargetProcesses(
                         installedURLs: installedURLs,
                         actionable: [],
+                        snapshotCandidates: allSnapshotCandidates,
                         boundBundleURL: preferred,
                         conflictReason: .bundleConflictOrUpgrading
                     )
@@ -1694,9 +1860,52 @@ public actor SafeExecutor {
             return ResolvedTargetProcesses(
                 installedURLs: installedURLs,
                 actionable: [],
+                snapshotCandidates: allSnapshotCandidates,
                 boundBundleURL: nil,
                 conflictReason: .bundleConflictOrUpgrading
             )
+        }
+
+        if let expectedInstances {
+            let scopedExpected: [ProcessIdentity]
+            if !rule.identity.isApplePlatform, let preferred = preferredBundleURL?.standardizedFileURL {
+                scopedExpected = expectedInstances.filter { $0.bundleURL?.standardizedFileURL == preferred }
+            } else {
+                scopedExpected = expectedInstances
+            }
+            if scopedExpected.isEmpty {
+                return ResolvedTargetProcesses(
+                    installedURLs: installedURLs,
+                    actionable: [],
+                    snapshotCandidates: allSnapshotCandidates,
+                    boundBundleURL: preferredBundleURL?.standardizedFileURL ?? distinctRunningBundles.first ?? installedURLs.first,
+                    conflictReason: candidates.isEmpty ? .notRunning : .identityChanged
+                )
+            }
+            let matchedCandidates = candidates.filter { candidate in
+                scopedExpected.contains { candidate.proc.matchesTriplet($0) }
+            }
+            let hasReplacement = matchedCandidates.count < candidates.count
+            let missingSnapshotInstance = matchedCandidates.count < scopedExpected.count
+            if matchedCandidates.isEmpty {
+                return ResolvedTargetProcesses(
+                    installedURLs: installedURLs,
+                    actionable: [],
+                    snapshotCandidates: allSnapshotCandidates,
+                    boundBundleURL: preferredBundleURL?.standardizedFileURL ?? distinctRunningBundles.first ?? installedURLs.first,
+                    conflictReason: candidates.isEmpty ? .notRunning : .identityChanged
+                )
+            }
+            if hasReplacement || missingSnapshotInstance {
+                return ResolvedTargetProcesses(
+                    installedURLs: installedURLs,
+                    actionable: [],
+                    snapshotCandidates: allSnapshotCandidates,
+                    boundBundleURL: preferredBundleURL?.standardizedFileURL ?? distinctRunningBundles.first ?? installedURLs.first,
+                    conflictReason: .identityChanged
+                )
+            }
+            candidates = matchedCandidates
         }
 
         let boundURL = preferredBundleURL?.standardizedFileURL ?? distinctRunningBundles.first ?? installedURLs.first
@@ -1725,6 +1934,7 @@ public actor SafeExecutor {
         return ResolvedTargetProcesses(
             installedURLs: installedURLs,
             actionable: plannedTargets,
+            snapshotCandidates: allSnapshotCandidates,
             boundBundleURL: boundURL,
             conflictReason: nil
         )
@@ -2228,6 +2438,7 @@ public actor SafeExecutor {
         reason: String
     ) -> SystemSnapshot {
         SystemSnapshot(
+            snapshotID: 0,
             capturedAt: now,
             windowGeneration: windowGeneration,
             sessionState: session,

@@ -608,6 +608,14 @@
   .tier-badge { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
   .tier-badge.t1 { background: var(--pill-emerald-bg); color: var(--pill-emerald-fg); }
   .tier-badge.t2, .tier-badge.t3 { background: var(--pill-neutral-bg); color: var(--pill-neutral-fg); }
+  .ext-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; margin-bottom: 8px; border-radius: 10px;
+    background: var(--pill-amber-bg); border: 1px solid var(--pill-amber-bd);
+    color: var(--pill-amber-fg); font-size: 12px; font-weight: 500;
+  }
+  .ext-banner.show { display: flex; }
+  .chk.disabled { opacity: 0.42; cursor: not-allowed; }
 
   .list-card { border-radius: 13px; background: var(--card-bg); border: 1px solid var(--card-bd); box-shadow: var(--card-shadow); overflow: visible; }
   .list-card-inner { border-radius: 13px; overflow: visible; }
@@ -1256,6 +1264,10 @@
               </span>
               <span id="tier1Total" class="bento-meta mono">0 MB</span>
             </div>
+            <div id="extSelectionBanner" class="ext-banner" role="status" aria-live="polite">
+              <span id="extSelectionText"></span>
+              <button id="btnExitExtSelection" class="btn-xs" type="button"></button>
+            </div>
             <div class="list-card">
               <div id="tier1List" class="list-card-inner"></div>
             </div>
@@ -1633,7 +1645,8 @@
       tier3Note: "仅收录触碰会直接导致注销、全盘卡死重索引、网页白屏或中断后台任务的系统核心组件；独立网盘客户端已放宽至第二档供你按需操作。",
       hardLocked: "硬锁定", lockBadge: "必确认", lockShort: "锁",
       batchQuit: "批量: 退出 ▾", batchRestart: "批量: 重启 ▾",
-      tagDock: "轻闪 0.5 秒", tagGuard: "专属护栏", tagCustom: "自定义加入", tagConflict: "多副本冲突", idleAwaiting: "空闲 · 用时自动恢复", notRunningMsg: "该项当前未运行",
+      tagDock: "轻闪 0.5 秒", tagGuard: "专属护栏", tagCustom: "自定义加入", tagConflict: "多副本冲突", tagDisabled: "已停用", disabledReason: "该项目已被本地停用，当前不可操作", idleAwaiting: "空闲 · 用时自动恢复", notRunningMsg: "该项当前未运行",
+      extBannerActive: "临时预选模式：仅可取消已预选项目，提交前仍会确认。", extBannerEmpty: "临时预选为空：指定目标不可用、已停用或仅定位第二档，未扩大选择范围。", extBannerExpired: "临时预选已过期，已清空勾选；可恢复普通选择或手动勾选。", extExitBtn: "恢复普通选择", toastExtOnlyNarrow: "当前为临时预选，仅可取消已预选项目；如需加选请先点击「恢复普通选择」", toastSnapshotUpdated: "列表状态已更新，请重新核对后再操作", btnHeroExtEmpty: "临时预选为空", btnHeroExtExpired: "预选已过期（已清空）",
       dynDesc: "运行中第三方软件 · 默认请求正常退出（可按需重开）", dynStatus: "已运行 {t}", dynStatusGeneric: "运行中",
       menuMoveTier2: "移回第二档（手动单点）", menuMoveTier1: "加入第一档（一键轻刷）",
       menuUnlock: "取消每次确认", menuLock: "锁定为每次必须确认", menuIgnore: "忽略此软件",
@@ -1685,6 +1698,8 @@
       toastLocked: "已为 {name} 开启防手滑必确认", toastUnlocked: "已解除 {name} 的必确认锁定",
       toastIgnored: "已忽略 {name}，可在第二档底部恢复", toastResetTiers: "已恢复出厂默认分组",
       toastRescan: "已完成实时体检", toastThreshClamp: "软件显示门槛范围为 50–500 MB，已自动调整为 {v} MB",
+      toastInvalidExternal: "指定的目标不可用、已停用或未运行，未扩大选择范围",
+      toastDockDisabledInSettings: "已关闭「轻刷包含程序坞」，请前往「设置 → 清理与确认」开启",
       timesUnit: "{n} 次", daysHours: "{d}天 {h}小时", hoursOnly: "{h}小时"
     },
     "zh-Hant": {
@@ -1715,7 +1730,8 @@
       tier3Note: "僅收錄觸碰會直接導致登出、全碟卡死重索引、網頁白屏或中斷背景任務的系統核心元件；獨立網碟用戶端已放寬至第二檔供你按需操作。",
       hardLocked: "硬鎖定", lockBadge: "必確認", lockShort: "鎖",
       batchQuit: "批次: 結束 ▾", batchRestart: "批次: 重啟 ▾",
-      tagDock: "輕閃 0.5 秒", tagGuard: "專屬護欄", tagCustom: "自訂加入", tagConflict: "多副本衝突", idleAwaiting: "閒置 · 用時自動恢復", notRunningMsg: "該項目前未執行",
+      tagDock: "輕閃 0.5 秒", tagGuard: "專屬護欄", tagCustom: "自訂加入", tagConflict: "多副本衝突", tagDisabled: "已停用", disabledReason: "該項目已被本地停用，目前不可操作", idleAwaiting: "閒置 · 用時自動恢復", notRunningMsg: "該項目前未執行",
+      extBannerActive: "臨時預選模式：僅可取消已預選項目，提交前仍會確認。", extBannerEmpty: "臨時預選為空：指定目標不可用、已停用或僅定位第二檔，未擴大選擇範圍。", extBannerExpired: "臨時預選已過期，已清空勾選；可恢復一般選擇或手動勾選。", extExitBtn: "恢復一般選擇", toastExtOnlyNarrow: "目前為臨時預選，僅可取消已預選項目；如需加選請先點擊「恢復一般選擇」", toastSnapshotUpdated: "清單狀態已更新，請重新核對後再操作", btnHeroExtEmpty: "臨時預選為空", btnHeroExtExpired: "預選已過期（已清空）",
       dynDesc: "執行中第三方軟體 · 預設請求正常結束（可按需重開）", dynStatus: "已執行 {t}", dynStatusGeneric: "執行中",
       menuMoveTier2: "移回第二檔（手動單點）", menuMoveTier1: "加入第一檔（一鍵輕整理）",
       menuUnlock: "取消每次確認", menuLock: "鎖定為每次必須確認", menuIgnore: "忽略此軟體",
@@ -1767,6 +1783,8 @@
       toastLocked: "已為 {name} 開啟防誤觸必確認", toastUnlocked: "已解除 {name} 的必確認鎖定",
       toastIgnored: "已忽略 {name}，可在第二檔底部恢復", toastResetTiers: "已恢復出廠預設分組",
       toastRescan: "已完成即時體檢", toastThreshClamp: "軟體顯示門檻範圍為 50–500 MB，已自動調整為 {v} MB",
+      toastInvalidExternal: "指定的目標不可用、已停用或未執行，未擴大選擇範圍",
+      toastDockDisabledInSettings: "已關閉「輕整理包含 Dock」，請前往「設定 → 清理與確認」開啟",
       timesUnit: "{n} 次", daysHours: "{d}天 {h}小時", hoursOnly: "{h}小時"
     },
     "en": {
@@ -1797,7 +1815,8 @@
       tier3Note: "Strictly protects critical system daemons whose termination causes logout, re-indexing, or blank webviews. Standalone cloud clients are unlocked in Tier 2.",
       hardLocked: "Locked", lockBadge: "Confirm", lockShort: "Lock",
       batchQuit: "Batch: Quit ▾", batchRestart: "Batch: Restart ▾",
-      tagDock: "0.5s Flash", tagGuard: "Safety Guard", tagCustom: "Custom", tagConflict: "Multi-Copy Conflict", idleAwaiting: "Idle · Auto-respawns", notRunningMsg: "Target is currently idle",
+      tagDock: "0.5s Flash", tagGuard: "Safety Guard", tagCustom: "Custom", tagConflict: "Multi-Copy Conflict", tagDisabled: "Disabled", disabledReason: "Disabled locally; action unavailable", idleAwaiting: "Idle · Auto-respawns", notRunningMsg: "Target is currently idle",
+      extBannerActive: "Temporary preselection: uncheck to narrow only; confirmation still required.", extBannerEmpty: "Preselection empty: requested targets are unavailable, disabled, or Tier 2 focus-only.", extBannerExpired: "Temporary preselection expired and was cleared. Restore normal selection or pick again.", extExitBtn: "Restore Normal Selection", toastExtOnlyNarrow: "Temporary preselection can only be narrowed; restore normal selection to add items", toastSnapshotUpdated: "List updated; please review before acting", btnHeroExtEmpty: "Preselection Empty", btnHeroExtExpired: "Preselection Expired",
       dynDesc: "Running third-party app · Requests normal quit (optional reopen)", dynStatus: "Up {t}", dynStatusGeneric: "Running",
       menuMoveTier2: "Move back to Tier 2", menuMoveTier1: "Add to Tier 1 (Batch)",
       menuUnlock: "Remove Always-Confirm Lock", menuLock: "Always Confirm Before Action", menuIgnore: "Ignore This App",
@@ -1849,6 +1868,8 @@
       toastLocked: "Enabled always-confirm lock for {name}", toastUnlocked: "Removed confirm lock for {name}",
       toastIgnored: "Ignored {name}; restore from Tier 2 bottom drawer", toastResetTiers: "Restored default tier groups",
       toastRescan: "Live scan complete", toastThreshClamp: "Threshold range is 50–500 MB; adjusted to {v} MB",
+      toastInvalidExternal: "Requested targets are unavailable, disabled, or idle; selection was not widened",
+      toastDockDisabledInSettings: "Dock is excluded by default; enable it in Settings → Cleaning & Confirmation",
       timesUnit: "{n}", daysHours: "{d}d {h}h", hoursOnly: "{h}h"
     }
   };
@@ -1881,14 +1902,20 @@
     preferences: {
       themeMode: "auto", resolvedTheme: "dark", languageMode: "auto", resolvedLanguage: "zh-Hans",
       hideRealHostnameByDefault: true, rememberSelection: true, includeDockInDefaultSafe: true,
-      skipConfirm: false, dynamicThresholdMB: 50, ignoredBundleIDs: [], hasSavedSelection: false, savedSelectedTargetIDs: [],
-      tier1CustomKeys: [], tier1ExcludedBuiltinIDs: [], tier1BatchActions: {}, lockedTargetKeys: [], autoLockedOnceKeys: [],
+      skipConfirm: false, dynamicThresholdMB: 50, ignoredBundleIDs: [], hasSavedSelection: false, savedSelectedTargetIDs: [], explicitIncludedTargetIDs: [], explicitExcludedTargetIDs: [],
+      tier1CustomKeys: [], tier1ExcludedBuiltinIDs: [], tier1BatchActions: {}, lockedTargetKeys: [], autoLockedOnceKeys: [], disabledRuleIDs: [],
       menuBarResidencyEnabled: true, hideDockIcon: false, launchAtLoginEnabled: false, launchAtLoginStatus: "notRegistered"
     },
     ledger: { refreshCount: 0, totalSavedMiB: 0, lastMeasuredHasResult: false, lastMeasuredComparable: false, entries: [] },
     activeTab: "overview",
     selected: new Set(),
     selectionInitialized: false,
+    isExternalPreselection: false,
+    externalOriginIDs: new Set(),
+    externalPreselectionExpired: false,
+    clientSelectionRev: 0,
+    nativeSelectionEpoch: 0,
+    renderedSnapshotID: 0,
     showBelowThreshold: false,
     inlineIgnoredOpen: false,
     forbiddenOpen: false,
@@ -2002,8 +2029,16 @@
     return (state.preferences.lockedTargetKeys || []).indexOf(k) >= 0;
   }
 
+  function isDisabled(item) {
+    var list = state.preferences.disabledRuleIDs || [];
+    if (list.length === 0) return false;
+    if (list.indexOf(item.id) >= 0) return true;
+    return Boolean(item.bundleIdentifier && list.indexOf(item.bundleIdentifier) >= 0);
+  }
+
   function isInTier1(item) {
     if (item.tier === "repair" || item.hasMultiCopyConflict) return false;
+    if (isDisabled(item)) return false;
     if (item.tier === "safe") {
       return (state.preferences.tier1ExcludedBuiltinIDs || []).indexOf(item.id) < 0;
     }
@@ -2091,27 +2126,121 @@
     return svg;
   }
 
-  function initializeSelectionIfNeeded(snap) {
+  function withExplicitSelection(id, isSelected) {
+    var inc = (state.preferences.explicitIncludedTargetIDs || []).filter(function (x) { return x !== id; });
+    var exc = (state.preferences.explicitExcludedTargetIDs || []).filter(function (x) { return x !== id; });
+    if (isSelected) inc.push(id); else exc.push(id);
+    return { inc: inc, exc: exc };
+  }
+
+  function shouldApplyNativeSelection(meta) {
+    if (!meta) return true;
+    var hasEpoch = (typeof meta.nativeSelectionEpoch === "number" && isFinite(meta.nativeSelectionEpoch));
+    var hasRev = (typeof meta.appliedClientSelectionRev === "number" && isFinite(meta.appliedClientSelectionRev));
+    if (hasEpoch && meta.nativeSelectionEpoch > state.nativeSelectionEpoch) {
+      state.nativeSelectionEpoch = meta.nativeSelectionEpoch;
+      return true;
+    }
+    if (hasRev && meta.appliedClientSelectionRev < state.clientSelectionRev) {
+      return false;
+    }
+    if (hasEpoch && meta.nativeSelectionEpoch >= state.nativeSelectionEpoch) {
+      state.nativeSelectionEpoch = meta.nativeSelectionEpoch;
+    }
+    return true;
+  }
+
+  function syncSessionSelection() {
+    state.clientSelectionRev += 1;
+    postToNative({
+      action: "syncSessionSelection",
+      ids: Array.from(state.selected),
+      isExternal: Boolean(state.isExternalPreselection),
+      selectionRev: state.clientSelectionRev,
+      expectedNativeEpoch: state.nativeSelectionEpoch
+    });
+  }
+
+  function validSelectionIDsForSnap(snap) {
+    return new Set(snap.targets.filter(function (x) {
+      if (x.tier === "repair" || x.hasMultiCopyConflict || !x.running || isIgnored(x) || isDisabled(x)) return false;
+      if (x.id === "dock" && !state.preferences.includeDockInDefaultSafe) return false;
+      return isInTier1(x);
+    }).map(function (x) { return x.id; }));
+  }
+
+  function applyAuthoritativeSelectionMeta(meta) {
+    if (!meta) return;
+    if (typeof meta.isExternalPreselection === "boolean") {
+      state.isExternalPreselection = meta.isExternalPreselection;
+    }
+    if (Array.isArray(meta.externalOriginTargetIDs)) {
+      state.externalOriginIDs = new Set(meta.externalOriginTargetIDs);
+    } else if (meta.isExternalPreselection === false) {
+      state.externalOriginIDs = new Set();
+    }
+    if (typeof meta.externalPreselectionExpired === "boolean") {
+      state.externalPreselectionExpired = meta.externalPreselectionExpired;
+    }
+  }
+
+  function initializeSelectionIfNeeded(snap, resolvedIDs, meta) {
     if (!snap || !snap.available || !snap.targets) return;
+    applyAuthoritativeSelectionMeta(meta);
+    var validIDs = validSelectionIDsForSnap(snap);
+    if (Array.isArray(resolvedIDs)) {
+      var nextResolved = new Set();
+      resolvedIDs.forEach(function (id) { if (validIDs.has(id)) nextResolved.add(id); });
+      state.selected = nextResolved;
+      state.selectionInitialized = true;
+      return;
+    }
+    if (state.isExternalPreselection) {
+      var extKept = new Set();
+      state.selected.forEach(function (id) { if (validIDs.has(id) && state.externalOriginIDs.has(id)) extKept.add(id); });
+      state.selected = extKept;
+      state.selectionInitialized = true;
+      return;
+    }
+    if (state.externalPreselectionExpired) {
+      var expKept = new Set();
+      state.selected.forEach(function (id) { if (validIDs.has(id)) expKept.add(id); });
+      state.selected = expKept;
+      state.selectionInitialized = true;
+      return;
+    }
     if (state.selectionInitialized) {
-      var validIDs = new Set(snap.targets.filter(function (x) {
-        return isInTier1(x) && x.running && !isIgnored(x) && !(x.id === "dock" && !state.preferences.includeDockInDefaultSafe);
-      }).map(function (x) { return x.id; }));
       var kept = new Set();
       state.selected.forEach(function (id) { if (validIDs.has(id)) kept.add(id); });
       state.selected = kept;
       return;
     }
     var next = new Set();
-    var useSaved = Boolean(state.preferences.rememberSelection && state.preferences.hasSavedSelection);
+    var useRemember = Boolean(state.preferences.rememberSelection);
+    var useSaved = useRemember && Boolean(state.preferences.hasSavedSelection);
     var saved = state.preferences.savedSelectedTargetIDs || [];
+    var incList = state.preferences.explicitIncludedTargetIDs || [];
+    var excList = state.preferences.explicitExcludedTargetIDs || [];
+    var explicitEmptySaved = useSaved && saved.length === 0 && incList.length === 0;
     snap.targets.forEach(function (x) {
       if (!isInTier1(x) || !x.running || isIgnored(x)) return;
       if (x.id === "dock" && !state.preferences.includeDockInDefaultSafe) return;
+      if (!useRemember) {
+        if (x.tier === "safe") { if (x.defaultChecked) next.add(x.id); }
+        else next.add(x.id);
+        return;
+      }
+      if (explicitEmptySaved) return;
       if (useSaved) {
-        if (saved.indexOf(x.id) >= 0) next.add(x.id);
-      } else if (x.tier === "safe") {
+        var inSaved = saved.indexOf(x.id) >= 0;
+        var downgraded = (x.tier === "safe" && !x.defaultChecked && incList.indexOf(x.id) < 0);
+        if (inSaved && !downgraded) next.add(x.id);
+      } else if (excList.indexOf(x.id) >= 0) {
+        return;
+      } else if (incList.indexOf(x.id) >= 0) {
         next.add(x.id);
+      } else if (x.tier === "safe") {
+        if (x.defaultChecked) next.add(x.id);
       } else {
         next.add(x.id);
       }
@@ -2120,16 +2249,34 @@
     state.selectionInitialized = true;
   }
 
-  function saveSelectionIfRemembered() {
-    if (!state.preferences.rememberSelection) return;
-    updatePreferences({ hasSavedSelection: true, savedSelectedTargetIDs: Array.from(state.selected) });
+  function saveSelectionIfRemembered(extraUpdates) {
+    if (!state.preferences.rememberSelection || state.isExternalPreselection || state.externalPreselectionExpired) {
+      syncSessionSelection();
+      return;
+    }
+    var payload = { hasSavedSelection: true, savedSelectedTargetIDs: Array.from(state.selected) };
+    if (extraUpdates) {
+      Object.keys(extraUpdates).forEach(function (k) { payload[k] = extraUpdates[k]; });
+    }
+    updatePreferences(payload, { ids: Array.from(state.selected), isExternal: false });
   }
 
-  function updatePreferences(updates) {
+  function updatePreferences(updates, sessionSync) {
+    state.clientSelectionRev += 1;
     Object.keys(updates).forEach(function (k) {
       state.preferences[k] = updates[k];
     });
-    postToNative({ action: "updatePreferences", preferences: updates });
+    var msg = {
+      action: "updatePreferences",
+      preferences: updates,
+      selectionRev: state.clientSelectionRev,
+      expectedNativeEpoch: state.nativeSelectionEpoch
+    };
+    if (sessionSync && Array.isArray(sessionSync.ids)) {
+      msg.sessionSelectionIDs = sessionSync.ids;
+      msg.sessionSelectionIsExternal = Boolean(sessionSync.isExternal);
+    }
+    postToNative(msg);
     renderAll();
   }
 
@@ -2313,8 +2460,20 @@
     return "";
   }
 
+  function currentSnapID(snap) {
+    var id = snap ? Number(snap.snapshotID) : 0;
+    return (isFinite(id) && id > 0) ? Math.floor(id) : 0;
+  }
+
+  function canExecuteSnapshot(snap) {
+    var isStale = Boolean(state.payload && state.payload.isStalePreInjected);
+    return Boolean(snap && snap.available && snap.canExecute && !isStale && currentSnapID(snap) > 0 && !state.isRunning);
+  }
+
   function renderOverview(snap) {
-    var canExec = Boolean(snap && snap.available && snap.canExecute && !state.isRunning);
+    var snapID = currentSnapID(snap);
+    var canExec = canExecuteSnapshot(snap);
+    var boundSnapID = canExec ? snapID : 0;
     var t1Sel = tier1SelectedItems(snap);
     var t1SelMB = t1Sel.reduce(function (a, b) { return a + (b.rssMiB || 0); }, 0);
     var t2List = tier2AllItems(snap);
@@ -2336,8 +2495,10 @@
     $("heroBigAmount").textContent = snap ? fmtMB(t1SelMB) : "--";
     $("chipSafeSummary").textContent = t("chipSafe", { n: t1Sel.length, mb: fmtMB(t1SelMB) });
     $("chipManualSummary").textContent = t("chipManual", { n: t2List.length, mb: fmtMB(t2MB) });
-    $("btnHeroRefreshTxt").textContent = t1Sel.length > 0 ? t("btnHero", { n: t1Sel.length, mb: fmtMB(t1SelMB) }) : t("btnHeroAllClear");
+    var emptyHeroText = state.externalPreselectionExpired ? t("btnHeroExtExpired") : (state.isExternalPreselection ? t("btnHeroExtEmpty") : t("btnHeroAllClear"));
+    $("btnHeroRefreshTxt").textContent = t1Sel.length > 0 ? t("btnHero", { n: t1Sel.length, mb: fmtMB(t1SelMB) }) : emptyHeroText;
     $("btnHeroRefresh").disabled = !canExec || t1Sel.length === 0;
+    $("btnHeroRefresh").onclick = function () { runBatchClean(boundSnapID); };
 
     var cluesBox = $("homeCluesBox");
     if (snap && snap.available) {
@@ -2432,8 +2593,11 @@
       textCol.append(nm, ce("div", "top-sub", subStr));
       left.append(makeAppBadge(app, true), textCol);
       var right = ce("div", "top-right");
-      var btn = cb("btn-xs action-subtle", t("quitBtn"), function () { executeTargets([app.id], "singleQuit", { [app.id]: "quit" }); });
-      btn.disabled = !canExec;
+      var disApp = isDisabled(app);
+      if (disApp) nm.appendChild(ce("span", "tag-pill neutral", t("tagDisabled")));
+      var btn = cb("btn-xs action-subtle", t("quitBtn"), function () { executeTargets([app.id], "singleQuit", { [app.id]: "quit" }, false, boundSnapID); });
+      btn.disabled = !canExec || disApp;
+      if (disApp) { btn.title = t("disabledReason"); btn.setAttribute("aria-label", info.name + " · " + t("disabledReason")); }
       right.append(ce("span", "top-mb mono", fmtMB(app.rssMiB)), btn);
       row.append(left, right);
       return row;
@@ -2449,7 +2613,7 @@
     var name = targetI18n(item).name;
     var didAutoLock = false;
     if (targetTier === 1) {
-      if (item.hasMultiCopyConflict) return;
+      if (item.hasMultiCopyConflict || isDisabled(item)) return;
       if (item.tier === "safe") {
         excluded = excluded.filter(function (x) { return x !== item.id; });
       } else {
@@ -2460,7 +2624,10 @@
           didAutoLock = true;
         }
       }
-      state.selected.add(item.id);
+      if (!state.isExternalPreselection && !state.externalPreselectionExpired && item.running && !isIgnored(item) && !isDisabled(item) && !(item.id === "dock" && !state.preferences.includeDockInDefaultSafe)) {
+        state.selected.add(item.id);
+      }
+      var expIn = withExplicitSelection(item.id, true);
       showToast(t(didAutoLock ? "toastMoved1AutoLock" : "toastMoved1", { name: name }));
       postToNative({ action: "recordConfigLog", title: t("logTierTitle"), sub: t(didAutoLock ? "logTierInLocked" : "logTierIn", { name: name }) });
     } else {
@@ -2470,17 +2637,27 @@
         custom = custom.filter(function (x) { return x !== k; });
       }
       state.selected.delete(item.id);
+      var expOut = withExplicitSelection(item.id, false);
       showToast(t("toastMoved2", { name: name }));
       postToNative({ action: "recordConfigLog", title: t("logTierTitle"), sub: t("logTierOut", { name: name }) });
     }
+    var expFinal = (targetTier === 1) ? expIn : expOut;
     state.openMoreId = null;
-    updatePreferences({
+    var tierUpdates = {
       tier1CustomKeys: custom,
       tier1ExcludedBuiltinIDs: excluded,
       lockedTargetKeys: locks,
-      autoLockedOnceKeys: autoOnce,
-      hasSavedSelection: state.preferences.rememberSelection ? true : state.preferences.hasSavedSelection,
-      savedSelectedTargetIDs: state.preferences.rememberSelection ? Array.from(state.selected) : state.preferences.savedSelectedTargetIDs
+      autoLockedOnceKeys: autoOnce
+    };
+    if (state.preferences.rememberSelection && !state.isExternalPreselection && !state.externalPreselectionExpired) {
+      tierUpdates.explicitIncludedTargetIDs = expFinal.inc;
+      tierUpdates.explicitExcludedTargetIDs = expFinal.exc;
+      tierUpdates.hasSavedSelection = true;
+      tierUpdates.savedSelectedTargetIDs = Array.from(state.selected);
+    }
+    updatePreferences(tierUpdates, {
+      ids: Array.from(state.selected),
+      isExternal: Boolean(state.isExternalPreselection)
     });
   }
 
@@ -2489,7 +2666,7 @@
     menu.setAttribute("role", "menu");
     menu.onclick = function (e) { e.stopPropagation(); };
     var inT1 = isInTier1(item);
-    if (!item.hasMultiCopyConflict) {
+    if (!item.hasMultiCopyConflict && (!isDisabled(item) || inT1)) {
       var mv = cb("more-item", inT1 ? t("menuMoveTier2") : t("menuMoveTier1"), function () { moveTier(item, inT1 ? 2 : 1); });
       mv.setAttribute("role", "menuitem");
       menu.appendChild(mv);
@@ -2519,10 +2696,21 @@
         if (nextIgn.indexOf(k) < 0) nextIgn.push(k);
         var nextCustom = (state.preferences.tier1CustomKeys || []).filter(function (x) { return x !== k; });
         state.selected.delete(item.id);
+        var expIg = withExplicitSelection(item.id, false);
         state.inlineIgnoredOpen = true;
         state.openMoreId = null;
         showToast(t("toastIgnored", { name: targetI18n(item).name }));
-        updatePreferences({ ignoredBundleIDs: nextIgn, tier1CustomKeys: nextCustom });
+        var ignUpdates = { ignoredBundleIDs: nextIgn, tier1CustomKeys: nextCustom };
+        if (state.preferences.rememberSelection && !state.isExternalPreselection && !state.externalPreselectionExpired) {
+          ignUpdates.explicitIncludedTargetIDs = expIg.inc;
+          ignUpdates.explicitExcludedTargetIDs = expIg.exc;
+          ignUpdates.hasSavedSelection = true;
+          ignUpdates.savedSelectedTargetIDs = Array.from(state.selected);
+        }
+        updatePreferences(ignUpdates, {
+          ids: Array.from(state.selected),
+          isExternal: Boolean(state.isExternalPreselection)
+        });
       });
       ig.setAttribute("role", "menuitem");
       menu.appendChild(ig);
@@ -2551,42 +2739,90 @@
   }
 
   function renderTargetsTab(snap) {
-    var canExec = Boolean(snap && snap.available && snap.canExecute && !state.isRunning);
+    var snapID = currentSnapID(snap);
+    var canExec = canExecuteSnapshot(snap);
+    var boundSnapID = canExec ? snapID : 0;
     var t1All = tier1AllItems(snap);
     var t1Sel = tier1SelectedItems(snap);
     var t1SelMB = t1Sel.reduce(function (a, b) { return a + (b.rssMiB || 0); }, 0);
 
+    var extBanner = $("extSelectionBanner");
+    if (state.isExternalPreselection || state.externalPreselectionExpired) {
+      extBanner.className = "ext-banner show";
+      $("extSelectionText").textContent = state.externalPreselectionExpired
+        ? t("extBannerExpired")
+        : (t1Sel.length === 0 ? t("extBannerEmpty") : t("extBannerActive"));
+      $("btnExitExtSelection").textContent = t("extExitBtn");
+    } else {
+      extBanner.className = "ext-banner";
+    }
+
     var runBtn = $("btnRunBatchTargets");
-    runBtn.textContent = t("runBatchBtn", { n: t1Sel.length, mb: fmtMB(t1SelMB) });
+    runBtn.textContent = t1Sel.length > 0
+      ? t("runBatchBtn", { n: t1Sel.length, mb: fmtMB(t1SelMB) })
+      : (state.externalPreselectionExpired ? t("btnHeroExtExpired") : (state.isExternalPreselection ? t("btnHeroExtEmpty") : t("runBatchBtn", { n: 0, mb: fmtMB(0) })));
     runBtn.disabled = !canExec || t1Sel.length === 0;
+    runBtn.onclick = function () { runBatchClean(boundSnapID); };
     $("tier1Total").textContent = t("tier1Total", { n: t1Sel.length, mb: fmtMB(t1SelMB) });
 
     var t1Box = $("tier1List");
     t1Box.replaceChildren.apply(t1Box, t1All.map(function (item, idx) {
       var info = targetI18n(item);
       var checked = item.running && state.selected.has(item.id);
+      var blockedByExt = Boolean(state.isExternalPreselection && !checked && !state.externalOriginIDs.has(item.id));
+      var blockedByDockPref = Boolean(item.id === "dock" && !state.preferences.includeDockInDefaultSafe);
+      var chkDisabled = blockedByExt || blockedByDockPref;
       var row = ce("div", "t-row selectable" + (checked ? " checked" : ""));
       row.setAttribute("data-target-id", item.id);
       var grip = ce("span", "drag-grip", "⋮⋮");
-      var chk = ce("span", "chk");
+      var chk = ce("span", "chk" + (chkDisabled ? " disabled" : ""));
       chk.setAttribute("role", "checkbox");
       chk.setAttribute("tabindex", "0");
       chk.setAttribute("aria-checked", checked ? "true" : "false");
+      chk.setAttribute("aria-disabled", chkDisabled ? "true" : "false");
       chk.setAttribute("aria-label", info.name);
+      if (blockedByExt) chk.title = t("toastExtOnlyNarrow");
+      else if (blockedByDockPref) chk.title = t("toastDockDisabledInSettings");
       chk.appendChild(makeCheckSvg());
       function toggleChk(e) {
         if (e) e.stopPropagation();
         if (!item.running) { showToast(t("notRunningMsg")); return; }
-        if (state.selected.has(item.id)) state.selected.delete(item.id); else state.selected.add(item.id);
+        var nowChecked = !state.selected.has(item.id);
+        if (blockedByDockPref && nowChecked) {
+          showToast(t("toastDockDisabledInSettings"));
+          return;
+        }
+        if (state.isExternalPreselection && nowChecked && !state.externalOriginIDs.has(item.id)) {
+          showToast(t("toastExtOnlyNarrow"));
+          return;
+        }
+        if (state.externalPreselectionExpired && nowChecked) {
+          state.externalPreselectionExpired = false;
+        }
+        if (nowChecked) state.selected.add(item.id); else state.selected.delete(item.id);
+        var persistSelection = Boolean(state.preferences.rememberSelection && !state.isExternalPreselection && !state.externalPreselectionExpired);
         if (item.id === "dock") {
-          var dockOn = state.selected.has("dock");
-          updatePreferences({
-            includeDockInDefaultSafe: dockOn,
-            hasSavedSelection: state.preferences.rememberSelection ? true : state.preferences.hasSavedSelection,
-            savedSelectedTargetIDs: state.preferences.rememberSelection ? Array.from(state.selected) : state.preferences.savedSelectedTargetIDs
+          if (persistSelection) {
+            var expDock = withExplicitSelection(item.id, nowChecked);
+            updatePreferences({
+              includeDockInDefaultSafe: nowChecked,
+              explicitIncludedTargetIDs: expDock.inc,
+              explicitExcludedTargetIDs: expDock.exc,
+              hasSavedSelection: true,
+              savedSelectedTargetIDs: Array.from(state.selected)
+            }, { ids: Array.from(state.selected), isExternal: false });
+          } else {
+            syncSessionSelection();
+            renderAll();
+          }
+        } else if (persistSelection) {
+          var exp = withExplicitSelection(item.id, nowChecked);
+          saveSelectionIfRemembered({
+            explicitIncludedTargetIDs: exp.inc,
+            explicitExcludedTargetIDs: exp.exc
           });
         } else {
-          saveSelectionIfRemembered();
+          syncSessionSelection();
           renderAll();
         }
       }
@@ -2658,11 +2894,14 @@
     } else {
       t2Box.replaceChildren.apply(t2Box, t2Visible.map(function (app, idx) {
         var info = targetI18n(app);
+        var disApp = isDisabled(app);
         var row = ce("div", "t-row");
+        row.setAttribute("data-target-id", app.id);
         var col = ce("div", "t-info");
         var nmRow = ce("div", "t-name-row");
         var elStr = fmtElapsedShort(app.maxElapsedSeconds);
         nmRow.append(ce("span", null, info.name));
+        if (disApp) nmRow.appendChild(ce("span", "tag-pill neutral", t("tagDisabled")));
         if (app.tier !== "safe") {
           nmRow.appendChild(ce("span", "tag-pill neutral", elStr ? t("dynStatus", { t: elStr }) : t("dynStatusGeneric")));
         }
@@ -2670,19 +2909,24 @@
         if (app.hasDedicatedGuardrail) nmRow.appendChild(ce("span", "tag-pill emerald", t("tagGuard")));
         if (isLocked(app)) nmRow.appendChild(makeLockChip(t("lockBadge")));
         var subText = app.bundlePathHint ? (app.bundlePathHint + " · " + info.subtitle) : info.subtitle;
-        col.append(nmRow, ce("div", "t-sub", subText));
+        col.append(nmRow, ce("div", "t-sub", disApp ? t("disabledReason") : subText));
 
         var right = ce("div", "t-right");
         right.appendChild(ce("span", "mb-pill mono", fmtMB(app.rssMiB)));
         if (app.tier === "safe") {
-          var rfBtn = cb("btn-xs action-subtle", t("refreshBtn"), function () { executeTargets([app.id], "singleRefresh", {}); });
-          rfBtn.disabled = !canExec;
+          var rfBtn = cb("btn-xs action-subtle", t("refreshBtn"), function () { executeTargets([app.id], "singleRefresh", {}, false, boundSnapID); });
+          rfBtn.disabled = !canExec || disApp;
+          if (disApp) { rfBtn.title = t("disabledReason"); rfBtn.setAttribute("aria-label", info.name + " · " + t("disabledReason")); }
           right.appendChild(rfBtn);
         } else {
-          var qBtn = cb("btn-xs action-subtle", t("quitBtn"), function () { executeTargets([app.id], "singleQuit", { [app.id]: "quit" }); });
-          qBtn.disabled = !canExec;
-          var rBtn = cb("btn-xs", t("restartBtn"), function () { executeTargets([app.id], "singleRestart", { [app.id]: "restart" }); });
-          rBtn.disabled = !canExec;
+          var qBtn = cb("btn-xs action-subtle", t("quitBtn"), function () { executeTargets([app.id], "singleQuit", { [app.id]: "quit" }, false, boundSnapID); });
+          qBtn.disabled = !canExec || disApp;
+          var rBtn = cb("btn-xs", t("restartBtn"), function () { executeTargets([app.id], "singleRestart", { [app.id]: "restart" }, false, boundSnapID); });
+          rBtn.disabled = !canExec || disApp;
+          if (disApp) {
+            qBtn.title = t("disabledReason"); qBtn.setAttribute("aria-label", info.name + " · " + t("disabledReason"));
+            rBtn.title = t("disabledReason"); rBtn.setAttribute("aria-label", info.name + " · " + t("disabledReason"));
+          }
           right.append(qBtn, rBtn);
         }
         var mBtn = cb("btn-xs", "···", function (e) {
@@ -2750,21 +2994,25 @@
   }
 
   function renderRescueTab(snap) {
-    var canExec = Boolean(snap && snap.available && snap.canExecute && !state.isRunning);
+    var snapID = currentSnapID(snap);
+    var canExec = canExecuteSnapshot(snap);
+    var boundSnapID = canExec ? snapID : 0;
     var repairs = (snap ? snap.targets : []).filter(function (x) { return x.tier === "repair"; });
     var rGrid = $("rescueGrid");
     rGrid.replaceChildren.apply(rGrid, repairs.map(function (r) {
       var info = targetI18n(r);
+      var disRule = isDisabled(r);
       var card = ce("div", "rescue-card");
       card.setAttribute("data-target-id", r.id);
       var top = ce("div");
       var head = ce("div", "rescue-head");
       head.append(makeSysGlyphEl(r.id, false), ce("span", "mb-pill mono", r.running ? fmtMB(r.rssMiB) : t("idleAwaiting")));
-      top.append(head, ce("h3", "rescue-title", info.name), ce("p", "rescue-desc", info.subtitle));
+      top.append(head, ce("h3", "rescue-title", info.name), ce("p", "rescue-desc", disRule ? t("disabledReason") : info.subtitle));
       var foot = ce("div", "rescue-foot");
-      var nt = ce("span", null, info.impactNote); nt.style.fontSize = "11px"; nt.style.color = "var(--text-3)";
-      var btn = cb("btn-soft btn-rescue", t("rescueAction"), function () { executeTargets([r.id], "repair", {}); });
-      btn.disabled = !canExec;
+      var nt = ce("span", null, disRule ? t("tagDisabled") : info.impactNote); nt.style.fontSize = "11px"; nt.style.color = "var(--text-3)";
+      var btn = cb("btn-soft btn-rescue", t("rescueAction"), function () { executeTargets([r.id], "repair", {}, false, boundSnapID); });
+      btn.disabled = !canExec || disRule;
+      if (disRule) { btn.title = t("disabledReason"); btn.setAttribute("aria-label", info.name + " · " + t("disabledReason")); }
       foot.append(nt, btn);
       card.append(top, foot);
       return card;
@@ -3044,18 +3292,27 @@
     return false;
   }
 
-  function executeTargets(ids, mode, actionOverrides) {
+  function executeTargets(ids, mode, actionOverrides, fromExternal, snapshotID) {
+    var snapID = Number(snapshotID);
     if (!ids || ids.length === 0 || state.isRunning) return;
+    if (!isFinite(snapID) || snapID <= 0 || snapID !== state.renderedSnapshotID) {
+      showToast(t("toastSnapshotUpdated"));
+      return;
+    }
     postToNative({
       action: "requestExecute",
       mode: mode,
       ids: ids,
-      actionOverrides: actionOverrides || {}
+      actionOverrides: actionOverrides || {},
+      fromExternalPreselection: Boolean(fromExternal),
+      snapshotID: snapID
     });
   }
 
-  function runBatchClean() {
+  function runBatchClean(boundSnapshotID) {
     var snap = currentSnapshot();
+    var snapID = (typeof boundSnapshotID === "number") ? boundSnapshotID : currentSnapID(snap);
+    if (!canExecuteSnapshot(snap) || !isFinite(snapID) || snapID <= 0) return;
     var items = tier1SelectedItems(snap);
     if (items.length === 0) {
       showToast(t("notRunningMsg"));
@@ -3069,7 +3326,8 @@
         overrides[it.id] = getBatchAction(it);
       }
     });
-    executeTargets(ids, "batch", overrides);
+    var fromExt = Boolean(state.isExternalPreselection);
+    executeTargets(ids, "batch", overrides, fromExt, snapID);
   }
 
   function showFloatResult(title, sub, isWarn, opts) {
@@ -3212,8 +3470,8 @@
   $("btnRetryAvail").onclick = function () { state.pendingScanToast = true; postToNative({ action: "refresh" }); };
   $("btnHomeRescan").onclick = function () { state.pendingScanToast = true; postToNative({ action: "refresh" }); };
   $("btnTargetsRescan").onclick = function () { state.pendingScanToast = true; postToNative({ action: "refresh" }); };
-  $("btnHeroRefresh").onclick = runBatchClean;
-  $("btnRunBatchTargets").onclick = runBatchClean;
+  $("btnHeroRefresh").onclick = function () { runBatchClean(state.renderedSnapshotID); };
+  $("btnRunBatchTargets").onclick = function () { runBatchClean(state.renderedSnapshotID); };
 
   $("btnHomeGoTargets").onclick = function () { switchTab("targets"); };
   $("btnOverviewGoTargets").onclick = function () { switchTab("targets"); };
@@ -3257,13 +3515,20 @@
   $("btnToggleInlineIgnored").onclick = function () { state.inlineIgnoredOpen = !state.inlineIgnoredOpen; renderAll(); };
   $("btnToggleShowBelow").onclick = function () { state.showBelowThreshold = !state.showBelowThreshold; renderAll(); };
 
+  $("btnExitExtSelection").onclick = function () {
+    postToNative({ action: "clearExternalPreselection" });
+  };
+
   $("btnResetTiers").onclick = function () {
     state.selectionInitialized = false;
+    state.isExternalPreselection = false;
+    state.externalOriginIDs = new Set();
+    state.externalPreselectionExpired = false;
     state.forbiddenOpen = false;
     state.inlineIgnoredOpen = false;
     showToast(t("toastResetTiers"));
     postToNative({ action: "recordConfigLog", title: t("logResetTitle"), sub: t("logResetSub") });
-    updatePreferences({ tier1CustomKeys: [], tier1ExcludedBuiltinIDs: [], tier1BatchActions: {}, autoLockedOnceKeys: [], hasSavedSelection: false, savedSelectedTargetIDs: [] });
+    updatePreferences({ resetSelection: true, tier1CustomKeys: [], tier1ExcludedBuiltinIDs: [], tier1BatchActions: {}, autoLockedOnceKeys: [], explicitIncludedTargetIDs: [], explicitExcludedTargetIDs: [], hasSavedSelection: false, savedSelectedTargetIDs: [] });
   };
 
   $("btnPrivacyEye").onclick = function () {
@@ -3296,11 +3561,19 @@
   $("swSkipConfirm").onclick = function () { updatePreferences({ skipConfirm: !state.preferences.skipConfirm }); };
   $("swDockSafe").onclick = function () {
     var nextVal = !state.preferences.includeDockInDefaultSafe;
-    if (nextVal) state.selected.add("dock"); else state.selected.delete("dock");
-    updatePreferences({
-      includeDockInDefaultSafe: nextVal,
-      hasSavedSelection: state.preferences.rememberSelection ? true : state.preferences.hasSavedSelection,
-      savedSelectedTargetIDs: state.preferences.rememberSelection ? Array.from(state.selected) : state.preferences.savedSelectedTargetIDs
+    if (nextVal && !state.isExternalPreselection && !state.externalPreselectionExpired) state.selected.add("dock");
+    else if (!nextVal) state.selected.delete("dock");
+    var dockSwUpdates = { includeDockInDefaultSafe: nextVal, preferenceOrigin: "settings" };
+    if (state.preferences.rememberSelection && !state.isExternalPreselection && !state.externalPreselectionExpired) {
+      var expDock = withExplicitSelection("dock", nextVal);
+      dockSwUpdates.explicitIncludedTargetIDs = expDock.inc;
+      dockSwUpdates.explicitExcludedTargetIDs = expDock.exc;
+      dockSwUpdates.hasSavedSelection = true;
+      dockSwUpdates.savedSelectedTargetIDs = Array.from(state.selected);
+    }
+    updatePreferences(dockSwUpdates, {
+      ids: Array.from(state.selected),
+      isExternal: Boolean(state.isExternalPreselection)
     });
   };
   $("swRemember").onclick = function () { updatePreferences({ rememberSelection: !state.preferences.rememberSelection }); };
@@ -3403,8 +3676,10 @@
 
   // Native -> JS Callbacks
   window.__onSnapshot = function (payload) {
+    var applySel = shouldApplyNativeSelection(payload);
     state.payload = payload;
-    if (payload && payload.preferences) state.preferences = payload.preferences;
+    state.renderedSnapshotID = 0;
+    if (applySel && payload && payload.preferences) state.preferences = payload.preferences;
     if (payload && payload.ledger) state.ledger = payload.ledger;
     if (payload && !payload.isStalePreInjected) {
       document.documentElement.dataset.hydrated = "1";
@@ -3413,16 +3688,19 @@
         if (payload.snapshot && payload.snapshot.available) showToast(t("toastRescan"));
       }
     }
-    if (payload && payload.snapshot) {
-      initializeSelectionIfNeeded(payload.snapshot);
+    if (applySel && payload && payload.snapshot) {
+      initializeSelectionIfNeeded(payload.snapshot, payload.resolvedTier1SelectedIDs, payload);
     }
     renderAll();
+    if (payload && !payload.isStalePreInjected && payload.snapshot && payload.snapshot.available && payload.snapshot.canExecute) {
+      state.renderedSnapshotID = currentSnapID(payload.snapshot);
+    }
   };
 
   window.__onPreferences = function (prefs) {
     if (!prefs) return;
+    if (!shouldApplyNativeSelection(prefs)) return;
     state.preferences = prefs;
-    if (currentSnapshot()) initializeSelectionIfNeeded(currentSnapshot());
     renderAll();
   };
 
@@ -3444,7 +3722,14 @@
   };
 
   window.__onDone = function (done) {
+    var applySel = shouldApplyNativeSelection(done);
     state.isRunning = false;
+    state.renderedSnapshotID = 0;
+    if (applySel && done) {
+      state.isExternalPreselection = Boolean(done.isExternalPreselection);
+      state.externalOriginIDs = new Set(Array.isArray(done.externalOriginTargetIDs) ? done.externalOriginTargetIDs : []);
+      state.externalPreselectionExpired = Boolean(done.externalPreselectionExpired);
+    }
     if (done && done.ledger) state.ledger = done.ledger;
     if (done && done.afterSnapshot && state.payload) {
       state.payload = {
@@ -3458,9 +3743,12 @@
         ledger: state.ledger,
         snapshot: done.afterSnapshot
       };
-      initializeSelectionIfNeeded(done.afterSnapshot);
+      if (applySel) initializeSelectionIfNeeded(done.afterSnapshot, done.resolvedTier1SelectedIDs, done);
     }
     renderAll();
+    if (done && done.afterSnapshot && done.afterSnapshot.available && done.afterSnapshot.canExecute) {
+      state.renderedSnapshotID = currentSnapID(done.afterSnapshot);
+    }
     if (!done) return;
 
     var hasComp = Boolean(done.hasComparableResult);
@@ -3555,22 +3843,46 @@
       return;
     }
     if (route.kind === "prepareRefresh" && snap) {
+      if (typeof route.nativeSelectionEpoch === "number" && isFinite(route.nativeSelectionEpoch) && route.nativeSelectionEpoch >= state.nativeSelectionEpoch) {
+        state.nativeSelectionEpoch = route.nativeSelectionEpoch;
+      }
       var nextSel = new Set();
       var req = Array.isArray(route.targetIDs) ? route.targetIDs : [];
+      var hadExplicit = Boolean(route.hadExplicitTargets);
+      var validSnapIDs = validSelectionIDsForSnap(snap);
       if (req.length > 0) {
-        snap.targets.forEach(function (x) {
-          if (x.tier !== "repair" && !x.hasMultiCopyConflict && req.indexOf(x.id) >= 0) nextSel.add(x.id);
+        req.forEach(function (id) {
+          if (validSnapIDs.has(id)) nextSel.add(id);
         });
-      }
-      if (nextSel.size === 0 && route.presetSafe) {
+      } else if (!hadExplicit && route.presetSafe) {
         tier1AllItems(snap).forEach(function (x) {
-          if (x.tier === "safe" && x.running && !(x.id === "dock" && !state.preferences.includeDockInDefaultSafe)) nextSel.add(x.id);
+          if (x.tier === "safe" && x.running && x.defaultChecked && !(x.id === "dock" && !state.preferences.includeDockInDefaultSafe)) nextSel.add(x.id);
         });
       }
       state.selected = nextSel;
       state.selectionInitialized = true;
+      state.isExternalPreselection = Boolean(route.isExternalPreselection);
+      if (Array.isArray(route.externalOriginTargetIDs)) {
+        state.externalOriginIDs = new Set(route.externalOriginTargetIDs);
+      } else {
+        state.externalOriginIDs = new Set(Array.from(nextSel));
+      }
+      state.externalPreselectionExpired = Boolean(route.externalPreselectionExpired);
       switchTab(route.tab === "overview" ? "overview" : "targets");
       renderAll();
+      if (nextSel.size === 0 && (hadExplicit || route.presetSafe)) {
+        showToast(t("toastInvalidExternal"));
+      }
+      if (route.focusTargetID) {
+        var focusEl = document.querySelector("[data-target-id='" + route.focusTargetID + "']");
+        if (focusEl) {
+          focusEl.classList.add("highlight-focus");
+          setTimeout(function () { focusEl.classList.remove("highlight-focus"); }, 3000);
+          if (typeof focusEl.scrollIntoView === "function") {
+            setTimeout(function () { focusEl.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+          }
+        }
+      }
       return;
     }
     if (route.kind === "prepareRepair") {

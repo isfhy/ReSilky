@@ -223,6 +223,7 @@ public struct ResourceClue: Sendable, Equatable {
 }
 
 public struct SystemSnapshot: Sendable, Equatable {
+    public let snapshotID: UInt64
     public let capturedAt: Date
     public let windowGeneration: UInt64
     public let sessionState: SystemSessionState
@@ -235,6 +236,7 @@ public struct SystemSnapshot: Sendable, Equatable {
     public let canExecute: Bool
 
     public init(
+        snapshotID: UInt64 = 0,
         capturedAt: Date,
         windowGeneration: UInt64,
         sessionState: SystemSessionState,
@@ -246,6 +248,7 @@ public struct SystemSnapshot: Sendable, Equatable {
         clues: [ResourceClue],
         canExecute: Bool
     ) {
+        self.snapshotID = snapshotID
         self.capturedAt = capturedAt
         self.windowGeneration = windowGeneration
         self.sessionState = sessionState

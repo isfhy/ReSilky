@@ -20,7 +20,7 @@ public enum ReSilkyStatusSubtabID: String, Sendable, Equatable {
 
 public enum ReSilkyURLRouteAction: Equatable, Sendable {
     case openTab(tab: ReSilkyTabID, subtab: ReSilkyStatusSubtabID?)
-    case prepareRefresh(presetSafe: Bool, requestedTargetIDs: [String])
+    case prepareRefresh(presetSafe: Bool, requestedTargetIDs: [String], hadExplicitTargets: Bool)
     case prepareRepair(targetID: String?)
     case invalid(reason: String)
 }
@@ -117,8 +117,7 @@ public enum ReSilkyURLRouter {
             return ReSilkyURLRoute(action: .openTab(tab: .settings, subtab: nil), strippedUnsafeParams: stripped)
 
         case "refresh":
-            let presetFlag = (safeQuery["preset"]?.lowercased() == "safe")
-            let hasExplicitTargets = !(safeQuery["targets"]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+            let hasExplicitTargets = (safeQuery["targets"] != nil)
             var targetIDs: [String] = []
             var seenIDs: Set<String> = []
             if let rawTargets = safeQuery["targets"], !rawTargets.isEmpty {
@@ -130,9 +129,13 @@ public enum ReSilkyURLRouter {
                     }
                 }
             }
-            let effectivePresetSafe = presetFlag || !hasExplicitTargets
+            let effectivePresetSafe = !hasExplicitTargets
             return ReSilkyURLRoute(
-                action: .prepareRefresh(presetSafe: effectivePresetSafe, requestedTargetIDs: targetIDs),
+                action: .prepareRefresh(
+                    presetSafe: effectivePresetSafe,
+                    requestedTargetIDs: targetIDs,
+                    hadExplicitTargets: hasExplicitTargets
+                ),
                 strippedUnsafeParams: stripped
             )
 

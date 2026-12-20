@@ -21,13 +21,33 @@ enum AppPreferencesStore {
         var ignoredBundleIDs: [String] = []
         var hasSavedSelection: Bool = false
         var savedSelectedTargetIDs: [String] = []
+        var explicitIncludedTargetIDs: [String] = []
+        var explicitExcludedTargetIDs: [String] = []
+        var selectionSchemaVersion: Int = 2
         var tier1CustomKeys: [String] = []
         var tier1ExcludedBuiltinIDs: [String] = []
         var tier1BatchActions: [String: String] = [:]
         var lockedTargetKeys: [String] = []
         var autoLockedOnceKeys: [String] = []
+        var disabledRuleIDs: [String] = []
         var menuBarResidencyEnabled: Bool = true
         var hideDockIcon: Bool = false
+
+        func toSelectionPreferences(disabledRuleIDs overrideDisabled: Set<String>? = nil) -> TargetSelectionPreferences {
+            TargetSelectionPreferences(
+                rememberSelection: rememberSelection,
+                includeDockInDefaultSafe: includeDockInDefaultSafe,
+                hasSavedSelection: hasSavedSelection,
+                savedSelectedTargetIDs: Set(savedSelectedTargetIDs),
+                explicitIncludedTargetIDs: Set(explicitIncludedTargetIDs),
+                explicitExcludedTargetIDs: Set(explicitExcludedTargetIDs),
+                tier1CustomKeys: Set(tier1CustomKeys),
+                tier1ExcludedBuiltinIDs: Set(tier1ExcludedBuiltinIDs),
+                ignoredBundleIDs: Set(ignoredBundleIDs),
+                tier1BatchActions: tier1BatchActions,
+                disabledRuleIDs: overrideDisabled ?? Set(disabledRuleIDs)
+            )
+        }
     }
 
     static func load() -> StoredPreferences {
@@ -44,6 +64,13 @@ enum AppPreferencesStore {
         if let v = dict["dynamicThresholdMB"] as? Int { out.dynamicThresholdMB = v }
         if let v = dict["ignoredBundleIDs"] as? [String] { out.ignoredBundleIDs = v }
         if let v = dict["savedSelectedTargetIDs"] as? [String] { out.savedSelectedTargetIDs = v }
+        if let v = dict["explicitIncludedTargetIDs"] as? [String] { out.explicitIncludedTargetIDs = v }
+        if let v = dict["explicitExcludedTargetIDs"] as? [String] { out.explicitExcludedTargetIDs = v }
+        if let v = dict["selectionSchemaVersion"] as? Int {
+            out.selectionSchemaVersion = v
+        } else {
+            out.selectionSchemaVersion = 1
+        }
         if let v = dict["hasSavedSelection"] as? Bool {
             out.hasSavedSelection = v
         } else {
@@ -54,6 +81,7 @@ enum AppPreferencesStore {
         if let v = dict["tier1BatchActions"] as? [String: String] { out.tier1BatchActions = v }
         if let v = dict["lockedTargetKeys"] as? [String] { out.lockedTargetKeys = v }
         if let v = dict["autoLockedOnceKeys"] as? [String] { out.autoLockedOnceKeys = v }
+        if let v = dict["disabledRuleIDs"] as? [String] { out.disabledRuleIDs = v }
         if let v = dict["menuBarResidencyEnabled"] as? Bool { out.menuBarResidencyEnabled = v }
         if let v = dict["hideDockIcon"] as? Bool { out.hideDockIcon = v }
         return sanitized(out)
@@ -71,11 +99,15 @@ enum AppPreferencesStore {
             "ignoredBundleIDs": clean.ignoredBundleIDs,
             "hasSavedSelection": clean.hasSavedSelection,
             "savedSelectedTargetIDs": clean.savedSelectedTargetIDs,
+            "explicitIncludedTargetIDs": clean.explicitIncludedTargetIDs,
+            "explicitExcludedTargetIDs": clean.explicitExcludedTargetIDs,
+            "selectionSchemaVersion": 2,
             "tier1CustomKeys": clean.tier1CustomKeys,
             "tier1ExcludedBuiltinIDs": clean.tier1ExcludedBuiltinIDs,
             "tier1BatchActions": clean.tier1BatchActions,
             "lockedTargetKeys": clean.lockedTargetKeys,
             "autoLockedOnceKeys": clean.autoLockedOnceKeys,
+            "disabledRuleIDs": clean.disabledRuleIDs,
             "menuBarResidencyEnabled": clean.menuBarResidencyEnabled,
             "hideDockIcon": clean.hideDockIcon
         ]
@@ -112,6 +144,7 @@ enum AppPreferencesStore {
         out.tier1ExcludedBuiltinIDs = sanitizeStringKeys(out.tier1ExcludedBuiltinIDs, limit: 16)
         out.lockedTargetKeys = sanitizeStringKeys(out.lockedTargetKeys, limit: 64)
         out.autoLockedOnceKeys = sanitizeStringKeys(out.autoLockedOnceKeys, limit: 64)
+        out.disabledRuleIDs = sanitizeStringKeys(out.disabledRuleIDs, limit: 64).sorted()
         var cleanActions: [String: String] = [:]
         for (k, v) in out.tier1BatchActions where !k.isEmpty && k.count <= 128 && k.allSatisfy(\.isASCII) && (v == "quit" || v == "restart") {
             cleanActions[k] = v
@@ -121,6 +154,13 @@ enum AppPreferencesStore {
         out.savedSelectedTargetIDs = sanitizeStringKeys(out.savedSelectedTargetIDs.filter {
             $0.count <= 64 && $0.allSatisfy { ch in ch.isASCII && (ch.isLetter || ch.isNumber || ch == "_") }
         }, limit: 64)
+        out.explicitIncludedTargetIDs = sanitizeStringKeys(out.explicitIncludedTargetIDs.filter {
+            $0.count <= 64 && $0.allSatisfy { ch in ch.isASCII && (ch.isLetter || ch.isNumber || ch == "_") }
+        }, limit: 64)
+        out.explicitExcludedTargetIDs = sanitizeStringKeys(out.explicitExcludedTargetIDs.filter {
+            $0.count <= 64 && $0.allSatisfy { ch in ch.isASCII && (ch.isLetter || ch.isNumber || ch == "_") }
+        }, limit: 64)
+        out.selectionSchemaVersion = 2
         // Anti-lockout invariant: Dock icon cannot be hidden unless menu bar residency is enabled
         if !out.menuBarResidencyEnabled {
             out.hideDockIcon = false
@@ -346,12 +386,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
     private var statusItem: NSStatusItem?
     private var menuBarPopover: NSPopover?
     private var currentActivationPolicy: NSApplication.ActivationPolicy = .regular
+    private struct PendingRefreshRoute {
+        let windowGeneration: UInt64
+        let presetSafe: Bool
+        let requestedTargetIDs: [String]
+        let hadExplicitTargets: Bool
+        let strippedUnsafeParams: [String]
+        let source: String
+    }
+
     private var windowReadyForRoutes: Bool = false
     private var pendingURLRoute: [String: Any]?
+    private var pendingRefreshRoute: PendingRefreshRoute?
     private var pendingInvalidRouteMessage: String?
     private var lastSnapshot: SystemSnapshot?
+    private var latestSnapshotSeq: UInt64 = 0
     private var lastCachedPayloadDict: [String: Any]?
     private var lastDoneSummaryText: String?
+    private var popoverRefreshSeq: UInt64 = 0
+    private var popoverIsRefreshing: Bool = false
+    private var popoverDisplayedSnapshot: SystemSnapshot?
+    private var popoverDisplayedSnapshotID: UInt64?
+    private var popoverDisplayedAnchor: Date?
+    private var lastHeadlessFeedback: MenuBarFeedbackBanner?
+    private var statusFlashTask: Task<Void, Never>?
+    private var selectionState = SessionSelectionState()
+    private var lastHandledClientSelectionRev: UInt64 = 0
+    private var confirmationRequestSeq: UInt64 = 0
+    private var pendingConfirmationSeq: UInt64?
     private var isPreparingConfirmation: Bool = false
     private var activeExecutionTask: Task<Void, Never>?
     private var hostnameAutoHideTask: Task<Void, Never>?
@@ -381,6 +443,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let disabledSet = Set(preferences.disabledRuleIDs)
+        Task {
+            await executor.setDisabledRuleIDs(disabledSet)
+        }
         AppPreferencesStore.applyGlobalAppearance(themeMode: preferences.themeMode)
         applyResidencyAndActivationPolicy(restoreWindowFocus: false)
         setupMenus()
@@ -442,26 +508,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                 ))
             }
 
-        case .prepareRefresh(let presetSafe, let requestedIDs):
-            openOrFocusDashboard(initialTab: "targets")
-            let dynIDs = Set((lastSnapshot?.targets ?? [])
-                .filter { $0.sourceKind == .dynamicApp }
-                .map(\.id))
-            let safeIDs = ReSilkyURLRouter.filterRefreshTargetIDs(
-                requestedIDs,
-                against: ruleLoadResult.catalog,
-                availableDynamicIDs: dynIDs
-            )
-            dispatchOrQueueURLRoute(UIPayloadMapper.urlRouteDict(
-                kind: "prepareRefresh",
-                tab: "targets",
-                subtab: nil,
+        case .prepareRefresh(let presetSafe, let requestedIDs, let hadExplicitTargets):
+            enqueueOrDispatchRefreshRoute(
                 presetSafe: presetSafe,
-                targetIDs: safeIDs,
-                focusTargetID: nil,
+                requestedTargetIDs: requestedIDs,
+                hadExplicitTargets: hadExplicitTargets,
                 strippedUnsafeParams: parsed.strippedUnsafeParams,
                 source: "urlScheme"
-            ))
+            )
 
         case .prepareRepair(let targetID):
             openOrFocusDashboard(initialTab: "rescue")
@@ -511,6 +565,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
     func applicationWillTerminate(_ notification: Notification) {
         hostnameAutoHideTask?.cancel()
         hostnameAutoHideTask = nil
+        statusFlashTask?.cancel()
+        statusFlashTask = nil
         closeMenuBarPopover()
         let nc = NSWorkspace.shared.notificationCenter
         for token in workspaceObservers {
@@ -628,13 +684,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                 self.dashboardWindow?.applyThemeMode("auto")
                 let prefsDict = AppPreferencesStore.toDict(self.preferences)
                 if let snap = self.lastSnapshot {
-                    self.lastCachedPayloadDict = UIPayloadMapper.mapSnapshotDict(
-                        snap,
-                        ruleLoadResult: self.ruleLoadResult,
-                        preferencesDict: prefsDict,
-                        ledgerDict: self.ledgerDict,
-                        isStalePreInjected: false
-                    )
+                    self.lastCachedPayloadDict = self.buildPayloadDict(for: snap, prefsDict: prefsDict, isStalePreInjected: false)
                 }
                 self.dashboardWindow?.sendToJS(functionName: "__onPreferences", jsonObject: prefsDict)
             }
@@ -688,6 +738,136 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         } else {
             btn.title = ""
         }
+    }
+
+    private func flashStatusItem(symbol: String, durationSeconds: Double = 3.5) {
+        statusFlashTask?.cancel()
+        statusFlashTask = nil
+        guard let btn = statusItem?.button else { return }
+        btn.title = " \(symbol)"
+        let ns = UInt64(max(0.5, durationSeconds) * 1_000_000_000)
+        statusFlashTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: ns)
+            guard !Task.isCancelled, let self else { return }
+            self.updateStatusItemTitle()
+        }
+    }
+
+    private func currentSelectionSnapshot(
+        for targets: [TargetSnapshot],
+        generation: UInt64,
+        at now: Date = Date()
+    ) -> SessionSelectionSnapshot {
+        selectionState.effectiveSelection(
+            targets: targets,
+            preferences: preferences.toSelectionPreferences(),
+            generation: generation,
+            at: now
+        )
+    }
+
+    private func buildPayloadDict(
+        for snap: SystemSnapshot,
+        prefsDict: [String: Any],
+        isStalePreInjected: Bool = false,
+        at now: Date = Date()
+    ) -> [String: Any] {
+        let gen = dashboardWindow?.windowGeneration ?? windowGenerationCounter
+        let selSnapshot = currentSelectionSnapshot(for: snap.targets, generation: gen, at: now)
+        var payload = UIPayloadMapper.mapSnapshotDict(
+            snap,
+            ruleLoadResult: ruleLoadResult,
+            preferencesDict: prefsDict,
+            ledgerDict: ledgerDict,
+            isStalePreInjected: isStalePreInjected,
+            selectionState: selSnapshot,
+            nativeSelectionEpoch: selectionState.nativeSelectionEpoch,
+            appliedClientSelectionRev: lastHandledClientSelectionRev
+        )
+        if !preferences.hideRealHostnameByDefault {
+            payload["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        }
+        return payload
+    }
+
+    private func prefsDictForJS(_ base: [String: Any]) -> [String: Any] {
+        var out = base
+        out["nativeSelectionEpoch"] = NSNumber(value: selectionState.nativeSelectionEpoch)
+        out["appliedClientSelectionRev"] = NSNumber(value: lastHandledClientSelectionRev)
+        return out
+    }
+
+    private func pushSelectionSnapshotToUI(forGeneration generation: UInt64, notice: String? = nil) {
+        if let snap = lastSnapshot {
+            let prefsDict = AppPreferencesStore.toDict(preferences)
+            let payloadDict = buildPayloadDict(for: snap, prefsDict: prefsDict, isStalePreInjected: false)
+            lastCachedPayloadDict = payloadDict
+            if let win = dashboardWindow, win.windowGeneration == generation {
+                win.sendToJS(functionName: "__onPreferences", jsonObject: prefsDictForJS(prefsDict))
+                win.sendToJS(functionName: "__onSnapshot", jsonObject: payloadDict)
+                if let notice {
+                    sendNotice(win, "warn", notice, resetRunning: true)
+                }
+            }
+        } else if let notice, let win = dashboardWindow, win.windowGeneration == generation {
+            sendNotice(win, "warn", notice, resetRunning: true)
+        }
+        rebuildShownPopoverIfNeeded()
+    }
+
+    private func rebuildShownPopoverIfNeeded() {
+        guard let pop = menuBarPopover, pop.isShown else { return }
+        pop.contentViewController = makePopoverController(
+            snapshot: popoverIsRefreshing ? nil : popoverDisplayedSnapshot,
+            isRefreshing: popoverIsRefreshing,
+            snapshotID: popoverIsRefreshing ? nil : popoverDisplayedSnapshotID,
+            snapshotAnchor: popoverIsRefreshing ? nil : popoverDisplayedAnchor
+        )
+    }
+
+    private func makePopoverController(
+        snapshot: SystemSnapshot?,
+        isRefreshing: Bool,
+        snapshotID: UInt64?,
+        snapshotAnchor: Date?
+    ) -> MenuBarPopoverController {
+        let now = Date()
+        let isDark = AppPreferencesStore.resolvedTheme(for: preferences.themeMode) == "dark"
+        let gen = dashboardWindow?.windowGeneration ?? windowGenerationCounter
+        let didExpire = selectionState.expireExternalIfNeeded(forGeneration: gen, at: now)
+        let selSnapshot: SessionSelectionSnapshot?
+        if !isRefreshing, let snapshot {
+            selSnapshot = currentSelectionSnapshot(for: snapshot.targets, generation: gen, at: now)
+        } else {
+            selSnapshot = nil
+        }
+        if didExpire, let win = dashboardWindow, win.windowGeneration == gen {
+            pushSelectionSnapshotToUI(forGeneration: gen, notice: L("临时预选已过期，已清空勾选；可点击「恢复普通选择」或重新勾选。", "臨時預選已過期，已清空勾選；可點擊「恢復一般選擇」或重新勾選。", "Temporary preselection expired and was cleared. Restore normal selection or pick items again."))
+        }
+        let extActive = selSnapshot?.isExternalActive ?? (selectionState.activeExternal(forGeneration: gen, at: now) != nil)
+        let extExpired = selSnapshot?.externalExpired ?? selectionState.isExternalExpired(forGeneration: gen)
+        let vc = MenuBarPopoverController(
+            snapshot: snapshot,
+            preferences: preferences,
+            lang: currentLang,
+            isDark: isDark,
+            isRefreshing: isRefreshing,
+            snapshotID: snapshotID,
+            snapshotAnchor: snapshotAnchor,
+            recentFeedback: lastHeadlessFeedback,
+            resolvedBatchSelection: selSnapshot?.resolved,
+            isExternalSelectionActive: extActive,
+            isExternalSelectionExpired: extExpired
+        )
+        vc.onAction = { [weak self] kind, ids, overrides, snapID, anchor in
+            self?.handlePopoverAction(kind: kind, ids: ids, overrides: overrides, snapshotID: snapID, snapshotAnchor: anchor)
+        }
+        vc.onDismissFeedback = { [weak self] in
+            guard let self else { return }
+            self.lastHeadlessFeedback = nil
+            self.rebuildShownPopoverIfNeeded()
+        }
+        return vc
     }
 
     private func makeMenuBarIcon() -> NSImage {
@@ -764,16 +944,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
             openOrFocusDashboard()
             return
         }
-        let isDark = AppPreferencesStore.resolvedTheme(for: preferences.themeMode) == "dark"
-        let vc = MenuBarPopoverController(
-            snapshot: lastSnapshot,
-            preferences: preferences,
-            lang: currentLang,
-            isDark: isDark
-        )
-        vc.onAction = { [weak self] kind, ids, overrides in
-            self?.handlePopoverAction(kind: kind, ids: ids, overrides: overrides)
-        }
+        popoverRefreshSeq &+= 1
+        let seq = popoverRefreshSeq
+        popoverIsRefreshing = true
+        popoverDisplayedSnapshot = nil
+        popoverDisplayedSnapshotID = nil
+        popoverDisplayedAnchor = nil
+        let vc = makePopoverController(snapshot: nil, isRefreshing: true, snapshotID: nil, snapshotAnchor: nil)
 
         let pop = NSPopover()
         pop.behavior = .transient
@@ -783,48 +960,98 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         pop.delegate = self
         menuBarPopover = pop
         pop.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
-        refreshBackgroundSnapshot()
+        refreshBackgroundSnapshot(forPopoverSeq: seq)
     }
 
-    private func refreshBackgroundSnapshot() {
+    private func showHeadlessFeedbackPopover() {
+        guard preferences.menuBarResidencyEnabled,
+              dashboardWindow == nil,
+              let btn = statusItem?.button else {
+            return
+        }
+        if let existing = menuBarPopover, existing.isShown {
+            rebuildShownPopoverIfNeeded()
+            return
+        }
+        popoverIsRefreshing = false
+        popoverDisplayedSnapshot = lastSnapshot
+        popoverDisplayedSnapshotID = lastSnapshot?.snapshotID
+        popoverDisplayedAnchor = lastSnapshot?.capturedAt
+        let vc = makePopoverController(
+            snapshot: lastSnapshot,
+            isRefreshing: false,
+            snapshotID: lastSnapshot?.snapshotID,
+            snapshotAnchor: lastSnapshot?.capturedAt
+        )
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.appearance = effectivePopoverAppearance
+        pop.contentViewController = vc
+        pop.delegate = self
+        menuBarPopover = pop
+        pop.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
+    }
+
+    private func consumePendingRoutesIfNeeded(snapshot: SystemSnapshot, to win: WebDashboardWindow) {
+        if let invalidMsg = pendingInvalidRouteMessage {
+            pendingInvalidRouteMessage = nil
+            sendNotice(win, "warn", invalidMsg)
+        }
+        if let refreshReq = pendingRefreshRoute {
+            pendingRefreshRoute = nil
+            if refreshReq.windowGeneration == win.windowGeneration {
+                dispatchResolvedRefreshRoute(refreshReq, snapshot: snapshot, to: win)
+            }
+        } else if let routeDict = pendingURLRoute {
+            pendingURLRoute = nil
+            win.sendToJS(functionName: "__onURLRoute", jsonObject: routeDict)
+        }
+    }
+
+    private func refreshBackgroundSnapshot(forPopoverSeq seq: UInt64? = nil) {
         guard activeExecutionTask == nil else { return }
+        latestSnapshotSeq &+= 1
+        let snapSeq = latestSnapshotSeq
         Task { @MainActor [weak self] in
             guard let self else { return }
             let gen = self.dashboardWindow?.windowGeneration ?? self.windowGenerationCounter
             let snapshot = await self.executor.captureSnapshot(windowGeneration: gen)
+            guard snapSeq == self.latestSnapshotSeq else { return }
             let prefsDict = AppPreferencesStore.toDict(self.preferences)
-            var payloadDict = UIPayloadMapper.mapSnapshotDict(
-                snapshot,
-                ruleLoadResult: self.ruleLoadResult,
-                preferencesDict: prefsDict,
-                ledgerDict: self.ledgerDict,
-                isStalePreInjected: false
-            )
-            if !self.preferences.hideRealHostnameByDefault {
-                payloadDict["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
-            }
+            let payloadDict = self.buildPayloadDict(for: snapshot, prefsDict: prefsDict, isStalePreInjected: false)
             self.lastSnapshot = snapshot
             self.lastCachedPayloadDict = payloadDict
             self.updateStatusItemTitle()
             if let win = self.dashboardWindow, win.windowGeneration == gen {
                 win.sendToJS(functionName: "__onSnapshot", jsonObject: payloadDict)
+                self.windowReadyForRoutes = snapshot.canExecute
+                self.consumePendingRoutesIfNeeded(snapshot: snapshot, to: win)
             }
-            if let currentPop = self.menuBarPopover, currentPop.isShown {
-                let refreshedVC = MenuBarPopoverController(
+            if let seq,
+               seq == self.popoverRefreshSeq,
+               let currentPop = self.menuBarPopover,
+               currentPop.isShown {
+                self.popoverIsRefreshing = false
+                self.popoverDisplayedSnapshot = snapshot
+                self.popoverDisplayedSnapshotID = snapshot.snapshotID
+                self.popoverDisplayedAnchor = snapshot.capturedAt
+                currentPop.contentViewController = self.makePopoverController(
                     snapshot: snapshot,
-                    preferences: self.preferences,
-                    lang: self.currentLang,
-                    isDark: AppPreferencesStore.resolvedTheme(for: self.preferences.themeMode) == "dark"
+                    isRefreshing: false,
+                    snapshotID: snapshot.snapshotID,
+                    snapshotAnchor: snapshot.capturedAt
                 )
-                refreshedVC.onAction = { [weak self] kind, ids, overrides in
-                    self?.handlePopoverAction(kind: kind, ids: ids, overrides: overrides)
-                }
-                currentPop.contentViewController = refreshedVC
             }
         }
     }
 
     private func closeMenuBarPopover() {
+        popoverRefreshSeq &+= 1
+        popoverIsRefreshing = false
+        popoverDisplayedSnapshot = nil
+        popoverDisplayedSnapshotID = nil
+        popoverDisplayedAnchor = nil
         menuBarPopover?.performClose(nil)
         menuBarPopover?.contentViewController = nil
         menuBarPopover = nil
@@ -832,6 +1059,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
 
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated {
+            popoverRefreshSeq &+= 1
+            popoverIsRefreshing = false
+            popoverDisplayedSnapshot = nil
+            popoverDisplayedSnapshotID = nil
+            popoverDisplayedAnchor = nil
             menuBarPopover?.contentViewController = nil
             menuBarPopover = nil
         }
@@ -875,18 +1107,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         }
     }
 
-    private func handlePopoverAction(kind: String, ids: [String], overrides: [String: String]) {
+    private func handlePopoverAction(
+        kind: String,
+        ids: [String],
+        overrides: [String: String],
+        snapshotID: UInt64?,
+        snapshotAnchor: Date?
+    ) {
         closeMenuBarPopover()
         let gen = dashboardWindow?.windowGeneration ?? windowGenerationCounter
+        if kind == "recover" {
+            guard let id = ids.first else { return }
+            performManualLaunch(targetID: id, isUndoReopen: false, generation: dashboardWindow?.windowGeneration)
+            return
+        }
+        if kind == "reopen" {
+            guard let id = ids.first else { return }
+            performManualLaunch(targetID: id, isUndoReopen: true, generation: dashboardWindow?.windowGeneration)
+            return
+        }
+        if kind == "batch" || kind == "singleQuit" || kind == "repair" {
+            guard let reqSnapID = snapshotID,
+                  reqSnapID > 0,
+                  let anchor = snapshotAnchor,
+                  let liveSnap = lastSnapshot,
+                  liveSnap.canExecute,
+                  liveSnap.snapshotID == reqSnapID,
+                  anchor == liveSnap.capturedAt else {
+                lastHeadlessFeedback = MenuBarFeedbackBanner(
+                    tone: "warn",
+                    title: L("列表已更新", "清單已更新", "List Updated"),
+                    detail: L("状态已刷新，请确认最新列表后再点击操作。", "狀態已重新整理，請確認最新清單後再點擊操作。", "Status refreshed; please review the latest list before acting."),
+                    items: lastHeadlessFeedback?.items ?? []
+                )
+                flashStatusItem(symbol: "!")
+                showHeadlessFeedbackPopover()
+                refreshBackgroundSnapshot()
+                return
+            }
+        }
+        let isExtActive = (selectionState.activeExternal(forGeneration: gen, at: Date()) != nil)
         switch kind {
         case "batch":
-            handleRequestExecute(ids: ids, mode: "batch", actionOverrides: overrides, generation: gen, allowHeadless: true)
+            handleRequestExecute(ids: ids, mode: "batch", actionOverrides: overrides, fromExternalPreselection: isExtActive, generation: gen, allowHeadless: true, expectedSnapshotID: snapshotID, expectedSnapshotAnchor: snapshotAnchor)
         case "singleQuit":
             guard let id = ids.first else { return }
-            handleRequestExecute(ids: [id], mode: "singleQuit", actionOverrides: [id: "quit"], generation: gen, allowHeadless: true)
+            handleRequestExecute(ids: [id], mode: "singleQuit", actionOverrides: [id: "quit"], fromExternalPreselection: false, generation: gen, allowHeadless: true, expectedSnapshotID: snapshotID, expectedSnapshotAnchor: snapshotAnchor)
         case "repair":
             guard let id = ids.first else { return }
-            handleRequestExecute(ids: [id], mode: "repair", actionOverrides: [:], generation: gen, allowHeadless: true)
+            handleRequestExecute(ids: [id], mode: "repair", actionOverrides: [:], fromExternalPreselection: false, generation: gen, allowHeadless: true, expectedSnapshotID: snapshotID, expectedSnapshotAnchor: snapshotAnchor)
         default:
             openTabFromMenuBar(ids.first ?? "overview")
         }
@@ -916,18 +1185,96 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         openOrFocusDashboard()
     }
 
-    @objc private func menuQuickRefreshSafe() {
-        openOrFocusDashboard(initialTab: "overview")
-        dispatchOrQueueURLRoute(UIPayloadMapper.urlRouteDict(
+    private func enqueueOrDispatchRefreshRoute(
+        presetSafe: Bool,
+        requestedTargetIDs: [String],
+        hadExplicitTargets: Bool,
+        strippedUnsafeParams: [String],
+        source: String
+    ) {
+        let alreadyReady = (dashboardWindow != nil && windowReadyForRoutes && lastSnapshot != nil && lastSnapshot?.canExecute == true)
+        openOrFocusDashboard(initialTab: "targets")
+        guard let win = dashboardWindow else { return }
+        let req = PendingRefreshRoute(
+            windowGeneration: win.windowGeneration,
+            presetSafe: presetSafe,
+            requestedTargetIDs: requestedTargetIDs,
+            hadExplicitTargets: hadExplicitTargets,
+            strippedUnsafeParams: strippedUnsafeParams,
+            source: source
+        )
+        if alreadyReady, let snap = lastSnapshot {
+            dispatchResolvedRefreshRoute(req, snapshot: snap, to: win)
+        } else {
+            pendingRefreshRoute = req
+        }
+    }
+
+    private func dispatchResolvedRefreshRoute(
+        _ req: PendingRefreshRoute,
+        snapshot: SystemSnapshot,
+        to win: WebDashboardWindow
+    ) {
+        guard snapshot.availability.isAvailable else {
+            pendingConfirmationSeq = nil
+            selectionState.applyExternalPreselection(
+                windowGeneration: win.windowGeneration,
+                resolved: ResolvedExternalPreselection(selectedTargetIDs: [], focusedTargetID: nil, skippedDisabledOrUnavailableIDs: req.requestedTargetIDs),
+                source: req.source,
+                at: Date()
+            )
+            sendNotice(win, "warn", L("当前系统指标不可用，未能应用外部预选。", "目前系統指標不可用，未能套用外部預選。", "System metrics unavailable; external preselection skipped."))
+            rebuildShownPopoverIfNeeded()
+            return
+        }
+        pendingConfirmationSeq = nil
+        let dynIDs = Set(snapshot.targets.filter { $0.sourceKind == .dynamicApp }.map(\.id))
+        let safeIDs = ReSilkyURLRouter.filterRefreshTargetIDs(
+            req.requestedTargetIDs,
+            against: ruleLoadResult.catalog,
+            availableDynamicIDs: dynIDs
+        )
+        let effectivePresetSafe = req.hadExplicitTargets ? false : req.presetSafe
+        let resolved = TargetSelectionResolver.resolveExternalPreselection(
+            targets: snapshot.targets,
+            presetSafe: effectivePresetSafe,
+            requestedTargetIDs: safeIDs,
+            hadExplicitTargets: req.hadExplicitTargets,
+            preferences: preferences.toSelectionPreferences()
+        )
+        let extState = selectionState.applyExternalPreselection(
+            windowGeneration: win.windowGeneration,
+            resolved: resolved,
+            source: req.source,
+            at: Date()
+        )
+        rebuildShownPopoverIfNeeded()
+        win.sendToJS(functionName: "__onURLRoute", jsonObject: UIPayloadMapper.urlRouteDict(
             kind: "prepareRefresh",
-            tab: "overview",
+            tab: "targets",
             subtab: nil,
+            presetSafe: effectivePresetSafe,
+            targetIDs: resolved.selectedTargetIDs,
+            focusTargetID: resolved.focusedTargetID,
+            strippedUnsafeParams: req.strippedUnsafeParams,
+            source: req.source,
+            isExternalPreselection: true,
+            hadExplicitTargets: req.hadExplicitTargets,
+            externalOriginTargetIDs: extState.originTargetIDs.sorted(),
+            externalPreselectionExpired: false,
+            nativeSelectionEpoch: selectionState.nativeSelectionEpoch,
+            appliedClientSelectionRev: lastHandledClientSelectionRev
+        ))
+    }
+
+    @objc private func menuQuickRefreshSafe() {
+        enqueueOrDispatchRefreshRoute(
             presetSafe: true,
-            targetIDs: [],
-            focusTargetID: nil,
+            requestedTargetIDs: [],
+            hadExplicitTargets: false,
             strippedUnsafeParams: [],
             source: "menuBar"
-        ))
+        )
     }
 
     @objc private func menuRescanFromBar() {
@@ -1011,20 +1358,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         if let win = dashboardWindow, win.windowGeneration == generation {
             if let cached = lastCachedPayloadDict {
                 var warm = cached
+                warm["isStalePreInjected"] = true
+                if var warmSnap = warm["snapshot"] as? [String: Any] {
+                    warmSnap["canExecute"] = false
+                    warmSnap["snapshotID"] = NSNumber(value: UInt64(0))
+                    warm["snapshot"] = warmSnap
+                }
                 warm["preferences"] = AppPreferencesStore.toDict(preferences)
                 warm["ledger"] = ledgerDict
                 if !preferences.hideRealHostnameByDefault {
                     warm["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
                 }
                 win.sendToJS(functionName: "__onSnapshot", jsonObject: warm)
-                windowReadyForRoutes = true
+                // Cached first frame is display-only; routes & execution unlock only after a live snapshot arrives.
             }
             if activeExecutionTask != nil {
                 win.sendToJS(functionName: "__onExecutionStarted", jsonObject: ["windowGeneration": generation, "mode": "batch"])
-            }
-            if let routeDict = pendingURLRoute, (routeDict["kind"] as? String) != "prepareRefresh" {
-                pendingURLRoute = nil
-                win.sendToJS(functionName: "__onURLRoute", jsonObject: routeDict)
             }
             win.showAndActivate()
         }
@@ -1033,8 +1382,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
 
     func dashboardDidRejectInvalidRequest(reason: String, generation: UInt64) {
         guard let win = dashboardWindow, win.windowGeneration == generation else { return }
-        if reason == "too_many_targets" {
-            sendNotice(win, "warn", L("单次最多同时选择 64 项目标，请精简后再试。", "單次最多同時選擇 64 項目標，請精簡後再試。", "Up to 64 targets can be selected at once."))
+        switch reason {
+        case "too_many_targets":
+            sendNotice(win, "warn", L("单次最多同时选择 64 项目标，请精简后再试。", "單次最多同時選擇 64 項目標，請精簡後再試。", "Up to 64 targets can be selected at once."), resetRunning: true)
+        case "missing_snapshot_id":
+            sendNotice(win, "warn", L("列表状态尚未同步完成或已过期，请刷新后重试。", "清單狀態尚未同步完成或已過期，請重新整理後重試。", "Snapshot is stale or not synced; please refresh and try again."), resetRunning: true)
+        case "invalid_target_id":
+            sendNotice(win, "warn", L("包含无效目标标识，已拒绝本次请求。", "包含無效目標識別，已拒絕本次請求。", "Invalid target identifier rejected."), resetRunning: true)
+        case "invalid_action_override":
+            sendNotice(win, "warn", L("批量动作参数异常，已拒绝本次请求，请刷新后核对。", "批次動作參數異常，已拒絕本次請求，請重新整理後核對。", "Invalid batch action override rejected; please review and retry."), resetRunning: true)
+        case "invalid_selection_sync":
+            pushSelectionSnapshotToUI(forGeneration: generation, notice: L("勾选同步数据异常，已恢复当前有效清单。", "勾選同步資料異常，已還原目前有效清單。", "Invalid selection sync payload; restored current valid list."))
+        default:
+            break
         }
     }
 
@@ -1046,9 +1406,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         ids: [String],
         mode: String,
         actionOverrides: [String: String],
+        fromExternalPreselection: Bool,
+        snapshotID: UInt64?,
         generation: UInt64
     ) {
-        handleRequestExecute(ids: ids, mode: mode, actionOverrides: actionOverrides, generation: generation, allowHeadless: false)
+        handleRequestExecute(
+            ids: ids,
+            mode: mode,
+            actionOverrides: actionOverrides,
+            fromExternalPreselection: fromExternalPreselection,
+            generation: generation,
+            allowHeadless: false,
+            expectedSnapshotID: snapshotID
+        )
     }
 
     func dashboardDidToggleHostname(reveal: Bool, generation: UInt64) {
@@ -1074,32 +1444,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
 
     func dashboardDidRequestRecovery(targetID: String, generation: UInt64) {
         guard let win = dashboardWindow, win.windowGeneration == generation else { return }
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let cached = self.recoveryURLsByTargetID[targetID] ?? self.fallbackInstalledURL(forTargetID: targetID)
-            let verdict = await self.executor.verifyManualLaunchTarget(targetID: targetID, candidateURL: cached)
-            guard let currentWin = self.dashboardWindow, currentWin.windowGeneration == generation else { return }
-            switch verdict {
-            case .success(let verifiedURL):
-                self.launchApplicationURL(verifiedURL, for: currentWin, generation: generation, isUndoReopen: false, targetID: targetID)
-            case .failure(let reason):
-                self.sendNotice(currentWin, "warn", self.manualLaunchDeniedMessage(reason))
-            }
-        }
+        performManualLaunch(targetID: targetID, isUndoReopen: false, generation: generation)
     }
 
     func dashboardDidRequestReopenApp(targetID: String, generation: UInt64) {
         guard let win = dashboardWindow, win.windowGeneration == generation else { return }
+        performManualLaunch(targetID: targetID, isUndoReopen: true, generation: generation)
+    }
+
+    private func performManualLaunch(targetID: String, isUndoReopen: Bool, generation: UInt64?) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let cached = self.reopenableURLsByTargetID[targetID] ?? self.fallbackInstalledURL(forTargetID: targetID)
+            let cached = isUndoReopen
+                ? (self.reopenableURLsByTargetID[targetID] ?? self.fallbackInstalledURL(forTargetID: targetID))
+                : (self.recoveryURLsByTargetID[targetID] ?? self.fallbackInstalledURL(forTargetID: targetID))
             let verdict = await self.executor.verifyManualLaunchTarget(targetID: targetID, candidateURL: cached)
-            guard let currentWin = self.dashboardWindow, currentWin.windowGeneration == generation else { return }
+            let activeWin: WebDashboardWindow?
+            if let generation, let win = self.dashboardWindow, win.windowGeneration == generation {
+                activeWin = win
+            } else {
+                activeWin = nil
+            }
             switch verdict {
             case .success(let verifiedURL):
-                self.launchApplicationURL(verifiedURL, for: currentWin, generation: generation, isUndoReopen: true, targetID: targetID)
+                self.launchApplicationURL(verifiedURL, for: activeWin, generation: generation, isUndoReopen: isUndoReopen, targetID: targetID)
             case .failure(let reason):
-                self.sendNotice(currentWin, "warn", self.manualLaunchDeniedMessage(reason))
+                let msg = self.manualLaunchDeniedMessage(reason)
+                if let activeWin {
+                    self.sendNotice(activeWin, "warn", msg)
+                } else {
+                    self.lastHeadlessFeedback = MenuBarFeedbackBanner(
+                        tone: "warn",
+                        title: self.L("无法恢复应用", "無法還原應用", "Cannot Relaunch App"),
+                        detail: msg,
+                        items: self.lastHeadlessFeedback?.items ?? []
+                    )
+                    self.flashStatusItem(symbol: "!")
+                    self.showHeadlessFeedbackPopover()
+                }
             }
         }
     }
@@ -1133,16 +1515,81 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         }
     }
 
+    private func localizedTargetDisplayName(forTargetID id: String, snapshot: SystemSnapshot?) -> String {
+        if let t = snapshot?.targets.first(where: { $0.id == id }) {
+            switch currentLang {
+            case "zh-Hant": return t.i18nZhHant.name.isEmpty ? t.i18nZh.name : t.i18nZhHant.name
+            case "en": return t.i18nEn.name.isEmpty ? t.i18nZh.name : t.i18nEn.name
+            default: return t.i18nZh.name
+            }
+        }
+        if let rule = ruleLoadResult.catalog.targets.first(where: { $0.id == id }) {
+            switch currentLang {
+            case "zh-Hant": return rule.zhHantI18n.name
+            case "en": return rule.enI18n.name
+            default: return rule.zhI18n.name
+            }
+        }
+        if let url = recoveryURLsByTargetID[id] ?? reopenableURLsByTargetID[id] {
+            return url.deletingPathExtension().lastPathComponent
+        }
+        return id
+    }
+
+    private func remainingFeedbackAfterHandling(
+        targetID: String,
+        kind: MenuBarRecoveryItem.Kind,
+        okDetail: String
+    ) -> MenuBarFeedbackBanner {
+        let prev = lastHeadlessFeedback
+        let remaining = (prev?.items ?? []).filter { !($0.targetID == targetID && $0.kind == kind) }
+        if remaining.isEmpty {
+            return MenuBarFeedbackBanner(
+                tone: "ok",
+                title: L("恢复成功", "還原成功", "Relaunched"),
+                detail: okDetail,
+                items: []
+            )
+        }
+        let hasRecover = remaining.contains { $0.kind == .recover }
+        return MenuBarFeedbackBanner(
+            tone: hasRecover ? "err" : "ok",
+            title: prev?.title ?? L("还有可恢复项", "還有可還原項", "More Items to Recover"),
+            detail: okDetail + L("（剩余 \(remaining.count) 项）", "（剩餘 \(remaining.count) 項）", " (\(remaining.count) left)"),
+            items: remaining
+        )
+    }
+
     private func launchApplicationURL(
         _ url: URL,
-        for win: WebDashboardWindow,
-        generation: UInt64,
+        for win: WebDashboardWindow?,
+        generation: UInt64?,
         isUndoReopen: Bool,
         targetID: String
     ) {
         let liveSession = sessionChecker.currentSessionState()
         guard liveSession.callerUID > 0, !liveSession.isScreenLocked else {
-            sendNotice(win, "warn", manualLaunchDeniedMessage(.sessionInvalidated))
+            let msg = manualLaunchDeniedMessage(.sessionInvalidated)
+            if let win {
+                sendNotice(win, "warn", msg)
+            } else {
+                var items = lastHeadlessFeedback?.items ?? []
+                if !items.contains(where: { $0.targetID == targetID && $0.kind == (isUndoReopen ? .reopen : .recover) }) {
+                    items.insert(MenuBarRecoveryItem(
+                        targetID: targetID,
+                        displayName: url.deletingPathExtension().lastPathComponent,
+                        kind: isUndoReopen ? .reopen : .recover
+                    ), at: 0)
+                }
+                lastHeadlessFeedback = MenuBarFeedbackBanner(
+                    tone: "warn",
+                    title: L("会话已锁定", "工作階段已鎖定", "Session Locked"),
+                    detail: msg,
+                    items: items
+                )
+                flashStatusItem(symbol: "!")
+                showHeadlessFeedbackPopover()
+            }
             return
         }
         let config = NSWorkspace.OpenConfiguration()
@@ -1150,9 +1597,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         config.allowsRunningApplicationSubstitution = false
         NSWorkspace.shared.openApplication(at: url, configuration: config) { [weak self] app, error in
             Task { @MainActor [weak self] in
-                guard let self,
-                      let currentWin = self.dashboardWindow,
-                      currentWin.windowGeneration == generation else { return }
+                guard let self else { return }
+                let currentWin: WebDashboardWindow?
+                if let generation, let live = self.dashboardWindow, live.windowGeneration == generation {
+                    currentWin = live
+                } else {
+                    currentWin = nil
+                }
                 if app != nil && error == nil {
                     if isUndoReopen {
                         let appName = url.deletingPathExtension().lastPathComponent
@@ -1160,17 +1611,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                             to: &self.ledgerDict,
                             cat: "single",
                             title: self.L("撤销退出并重开：", "還原結束並重開：", "Reopened: ") + appName,
-                            sub: self.L("已从悬停战果条重新打开原应用", "已從懸浮戰果列重新開啟原應用", "Reopened original app from banner"),
+                            sub: self.L("已从快捷结果栏重新打开原应用", "已從快捷結果列重新開啟原應用", "Reopened original app from result banner"),
                             freedMB: 0
                         )
                         self.reopenableURLsByTargetID.removeValue(forKey: targetID)
-                        currentWin.sendToJS(functionName: "__onLedger", jsonObject: self.ledgerDict)
-                        self.refreshAndPushSnapshot(forGeneration: generation, recordScanLog: false)
+                        currentWin?.sendToJS(functionName: "__onLedger", jsonObject: self.ledgerDict)
+                    } else {
+                        self.recoveryURLsByTargetID.removeValue(forKey: targetID)
                     }
-                    self.sendNotice(currentWin, "ok", self.L("已重新打开：", "已重新開啟：", "Reopened: ") + url.lastPathComponent)
+                    let okMsg = self.L("已重新打开：", "已重新開啟：", "Reopened: ") + url.lastPathComponent
+                    if let currentWin {
+                        if isUndoReopen, let gen = generation {
+                            self.refreshAndPushSnapshot(forGeneration: gen, recordScanLog: false)
+                        }
+                        self.sendNotice(currentWin, "ok", okMsg)
+                    } else {
+                        self.lastHeadlessFeedback = self.remainingFeedbackAfterHandling(
+                            targetID: targetID,
+                            kind: isUndoReopen ? .reopen : .recover,
+                            okDetail: okMsg
+                        )
+                        self.flashStatusItem(symbol: "✓")
+                        self.refreshBackgroundSnapshot()
+                        self.showHeadlessFeedbackPopover()
+                    }
                 } else {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
-                    self.sendNotice(currentWin, "warn", self.L("后台拉起失败，已在访达中为您定位：", "背景重開失敗，已在 Finder 中為您定位：", "Relaunch failed; revealed in Finder: ") + url.lastPathComponent)
+                    let warnMsg = self.L("后台拉起失败，已在访达中为您定位：", "背景重開失敗，已在 Finder 中為您定位：", "Relaunch failed; revealed in Finder: ") + url.lastPathComponent
+                    if let currentWin {
+                        self.sendNotice(currentWin, "warn", warnMsg)
+                    } else {
+                        var items = self.lastHeadlessFeedback?.items ?? []
+                        if !items.contains(where: { $0.targetID == targetID && $0.kind == .recover }) {
+                            items.removeAll { $0.targetID == targetID }
+                            items.insert(MenuBarRecoveryItem(
+                                targetID: targetID,
+                                displayName: url.deletingPathExtension().lastPathComponent,
+                                kind: .recover
+                            ), at: 0)
+                        }
+                        self.lastHeadlessFeedback = MenuBarFeedbackBanner(
+                            tone: "err",
+                            title: self.L("后台重开失败", "背景重開失敗", "Relaunch Failed"),
+                            detail: warnMsg,
+                            items: items
+                        )
+                        self.flashStatusItem(symbol: "!")
+                        self.showHeadlessFeedbackPopover()
+                    }
                 }
             }
         }
@@ -1350,13 +1838,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
     }
 
     func dashboardDidUpdatePreferences(_ updates: [String: Any], generation: UInt64) {
+        let now = Date()
+        let reqSelectionRev = (updates["__selectionRev"] as? NSNumber)?.uint64Value
+        let expectedNativeEpoch = (updates["__expectedNativeEpoch"] as? NSNumber)?.uint64Value
+        let atomicSelectionIDs = updates["__sessionSelectionIDs"] as? [String]
+        let atomicSelectionIsExternal = (updates["__sessionSelectionIsExternal"] as? Bool) ?? false
+        let hasAtomicSelection = (atomicSelectionIDs != nil)
+        let touchesSelection = hasAtomicSelection
+            || (updates["hasSavedSelection"] != nil)
+            || (updates["savedSelectedTargetIDs"] != nil)
+            || (updates["explicitIncludedTargetIDs"] != nil)
+            || (updates["explicitExcludedTargetIDs"] != nil)
+
+        if hasAtomicSelection || reqSelectionRev != nil || expectedNativeEpoch != nil {
+            guard let win = dashboardWindow, win.windowGeneration == generation else { return }
+        }
+        let isStaleClientRev: Bool
+        if let rev = reqSelectionRev {
+            if rev < lastHandledClientSelectionRev {
+                isStaleClientRev = true
+            } else {
+                isStaleClientRev = false
+                lastHandledClientSelectionRev = rev
+            }
+        } else {
+            isStaleClientRev = false
+        }
+        let isStaleNativeEpoch = (expectedNativeEpoch != nil && expectedNativeEpoch! < selectionState.nativeSelectionEpoch)
+        let resetSelection = (updates["resetSelection"] as? Bool) == true
+
+        let didExpireNow = selectionState.expireExternalIfNeeded(forGeneration: generation, at: now)
+        if didExpireNow && !resetSelection && touchesSelection {
+            pushSelectionSnapshotToUI(forGeneration: generation, notice: L("临时预选已过期，已清空勾选；可点击「恢复普通选择」或重新勾选。", "臨時預選已過期，已清空勾選；可點擊「恢復一般選擇」或重新勾選。", "Temporary preselection expired and was cleared. Restore normal selection or pick items again."))
+            return
+        }
+
         let oldLang = currentLang
+        let oldDock = preferences.includeDockInDefaultSafe
         var next = preferences
+        let prefOrigin = updates["preferenceOrigin"] as? String
         if let v = updates["themeMode"] as? String { next.themeMode = v }
         if let v = updates["languageMode"] as? String { next.languageMode = v }
         if let v = updates["hideRealHostnameByDefault"] as? Bool { next.hideRealHostnameByDefault = v }
         if let v = updates["rememberSelection"] as? Bool { next.rememberSelection = v }
-        if let v = updates["includeDockInDefaultSafe"] as? Bool { next.includeDockInDefaultSafe = v }
         if let v = updates["skipConfirm"] as? Bool { next.skipConfirm = v }
         if let v = updates["dynamicThresholdMB"] as? Int {
             next.dynamicThresholdMB = v
@@ -1364,13 +1888,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
             next.dynamicThresholdMB = Int(v.rounded())
         }
         if let v = updates["ignoredBundleIDs"] as? [String] { next.ignoredBundleIDs = v }
-        if let v = updates["hasSavedSelection"] as? Bool { next.hasSavedSelection = v }
-        if let v = updates["savedSelectedTargetIDs"] as? [String] { next.savedSelectedTargetIDs = v }
+        let skipSelectionMutation = !resetSelection && (isStaleClientRev || isStaleNativeEpoch)
+        if resetSelection {
+            pendingConfirmationSeq = nil
+            selectionState.resetAll()
+            next.hasSavedSelection = false
+            next.savedSelectedTargetIDs = []
+            next.explicitIncludedTargetIDs = []
+            next.explicitExcludedTargetIDs = []
+        }
+        if let v = updates["includeDockInDefaultSafe"] as? Bool, !skipSelectionMutation || prefOrigin == "settings" {
+            if resetSelection || selectionState.shouldAcceptDockPreferenceWrite(
+                generation: generation,
+                rememberSelection: next.rememberSelection,
+                preferenceOrigin: prefOrigin,
+                at: now
+            ) {
+                next.includeDockInDefaultSafe = v
+            }
+        }
         if let v = updates["tier1CustomKeys"] as? [String] { next.tier1CustomKeys = v }
         if let v = updates["tier1ExcludedBuiltinIDs"] as? [String] { next.tier1ExcludedBuiltinIDs = v }
         if let v = updates["tier1BatchActions"] as? [String: String] { next.tier1BatchActions = v }
         if let v = updates["lockedTargetKeys"] as? [String] { next.lockedTargetKeys = v }
         if let v = updates["autoLockedOnceKeys"] as? [String] { next.autoLockedOnceKeys = v }
+        // disabledRuleIDs is intentionally never writable from WebView preferences updates.
         if let v = updates["menuBarResidencyEnabled"] as? Bool { next.menuBarResidencyEnabled = v }
         if let v = updates["hideDockIcon"] as? Bool { next.hideDockIcon = v }
 
@@ -1391,11 +1933,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         }
 
         next = AppPreferencesStore.sanitized(next)
+
+        // Atomically apply dock & session selection changes before computing the authoritative snapshot & saved list.
+        selectionState.handleDockPreferenceChange(
+            oldIncludeDock: oldDock,
+            newIncludeDock: next.includeDockInDefaultSafe,
+            generation: generation,
+            at: now
+        )
+        if !resetSelection && !skipSelectionMutation, let selIDs = atomicSelectionIDs {
+            selectionState.syncFromClient(
+                ids: selIDs,
+                isExternal: atomicSelectionIsExternal,
+                targets: lastSnapshot?.targets,
+                preferences: next.toSelectionPreferences(),
+                generation: generation,
+                at: now
+            )
+        }
+        let selSnapshot: SessionSelectionSnapshot?
+        if let snap = lastSnapshot {
+            selSnapshot = selectionState.effectiveSelection(
+                targets: snap.targets,
+                preferences: next.toSelectionPreferences(),
+                generation: generation,
+                at: now
+            )
+        } else {
+            selSnapshot = nil
+        }
+
+        if !resetSelection && !skipSelectionMutation {
+            let extActiveNow = selectionState.activeExternal(forGeneration: generation, at: now) != nil
+            let extExpiredNow = selectionState.isExternalExpired(forGeneration: generation)
+            let allowPersistSelection = next.rememberSelection && !extActiveNow && !extExpiredNow
+            if allowPersistSelection {
+                if let v = updates["hasSavedSelection"] as? Bool { next.hasSavedSelection = v }
+                if let v = updates["explicitIncludedTargetIDs"] as? [String] { next.explicitIncludedTargetIDs = v }
+                if let v = updates["explicitExcludedTargetIDs"] as? [String] { next.explicitExcludedTargetIDs = v }
+                if (updates["hasSavedSelection"] as? Bool) == true || updates["savedSelectedTargetIDs"] != nil {
+                    if let selSnapshot {
+                        next.savedSelectedTargetIDs = selSnapshot.resolved.selectedTargetIDs
+                    } else if let v = updates["savedSelectedTargetIDs"] as? [String] {
+                        next.savedSelectedTargetIDs = v
+                    }
+                }
+                next = AppPreferencesStore.sanitized(next)
+            }
+        }
+
         preferences = next
         AppPreferencesStore.save(next)
         AppPreferencesStore.applyGlobalAppearance(themeMode: next.themeMode)
         applyResidencyAndActivationPolicy(restoreWindowFocus: true)
         dashboardWindow?.applyThemeMode(next.themeMode)
+        rebuildShownPopoverIfNeeded()
 
         if currentLang != oldLang {
             setupMenus()
@@ -1416,22 +2008,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         }
 
         let prefsDict = AppPreferencesStore.toDict(next)
-        if let snap = lastSnapshot {
-            var updatedPayload = UIPayloadMapper.mapSnapshotDict(
+        if let snap = lastSnapshot, let selSnapshot {
+            var payload = UIPayloadMapper.mapSnapshotDict(
                 snap,
                 ruleLoadResult: ruleLoadResult,
                 preferencesDict: prefsDict,
                 ledgerDict: ledgerDict,
-                isStalePreInjected: false
+                isStalePreInjected: false,
+                selectionState: selSnapshot,
+                nativeSelectionEpoch: selectionState.nativeSelectionEpoch,
+                appliedClientSelectionRev: lastHandledClientSelectionRev
             )
             if !next.hideRealHostnameByDefault {
-                updatedPayload["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+                payload["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
             }
-            lastCachedPayloadDict = updatedPayload
+            lastCachedPayloadDict = payload
         }
 
         if let win = dashboardWindow, win.windowGeneration == generation {
-            win.sendToJS(functionName: "__onPreferences", jsonObject: prefsDict)
+            win.sendToJS(functionName: "__onPreferences", jsonObject: prefsDictForJS(prefsDict))
+            if let cached = lastCachedPayloadDict, lastSnapshot != nil {
+                win.sendToJS(functionName: "__onSnapshot", jsonObject: cached)
+            }
             if let loginMessage {
                 sendNotice(win, "warn", loginMessage)
             }
@@ -1442,11 +2040,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         SMAppService.openSystemSettingsLoginItems()
     }
 
+    func dashboardDidSyncSessionSelection(ids: [String], isExternal: Bool, generation: UInt64) {
+        dashboardDidSyncSessionSelection(
+            ids: ids,
+            isExternal: isExternal,
+            selectionRev: nil,
+            expectedNativeEpoch: nil,
+            generation: generation
+        )
+    }
+
+    func dashboardDidSyncSessionSelection(
+        ids: [String],
+        isExternal: Bool,
+        selectionRev: UInt64?,
+        expectedNativeEpoch: UInt64?,
+        generation: UInt64
+    ) {
+        guard let win = dashboardWindow, win.windowGeneration == generation else { return }
+        if let rev = selectionRev {
+            if rev < lastHandledClientSelectionRev {
+                pushSelectionSnapshotToUI(forGeneration: generation)
+                return
+            }
+            lastHandledClientSelectionRev = rev
+        }
+        if let epoch = expectedNativeEpoch, epoch < selectionState.nativeSelectionEpoch {
+            pushSelectionSnapshotToUI(forGeneration: generation)
+            return
+        }
+        let now = Date()
+        let didExpire = selectionState.expireExternalIfNeeded(forGeneration: generation, at: now)
+        if didExpire {
+            pushSelectionSnapshotToUI(forGeneration: generation, notice: L("临时预选已过期，已清空勾选；可点击「恢复普通选择」或重新勾选。", "臨時預選已過期，已清空勾選；可點擊「恢復一般選擇」或重新勾選。", "Temporary preselection expired and was cleared. Restore normal selection or pick items again."))
+            return
+        }
+        selectionState.syncFromClient(
+            ids: ids,
+            isExternal: isExternal,
+            targets: lastSnapshot?.targets,
+            preferences: preferences.toSelectionPreferences(),
+            generation: generation,
+            at: now
+        )
+        pushSelectionSnapshotToUI(forGeneration: generation)
+        _ = win
+    }
+
+    func dashboardDidClearExternalPreselection(generation: UInt64) {
+        pendingConfirmationSeq = nil
+        selectionState.clearExternalToNormalSelection()
+        pushSelectionSnapshotToUI(forGeneration: generation)
+    }
+
     func dashboardDidClose(generation: UInt64) {
         hostnameAutoHideTask?.cancel()
         hostnameAutoHideTask = nil
+        selectionState.handleWindowClosed(generation: generation)
+        if let req = pendingRefreshRoute, req.windowGeneration <= generation {
+            pendingRefreshRoute = nil
+        }
         if dashboardWindow?.windowGeneration == generation {
             windowReadyForRoutes = false
+            pendingURLRoute = nil
+            pendingInvalidRouteMessage = nil
+            pendingConfirmationSeq = nil
+            lastHandledClientSelectionRev = 0
             isPreparingConfirmation = false
             dashboardWindow = nil
             AppIconResolver.shared.clearCache()
@@ -1471,9 +2130,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
 
     private func refreshAndPushSnapshot(forGeneration generation: UInt64, recordScanLog: Bool) {
         guard activeExecutionTask == nil else { return }
+        latestSnapshotSeq &+= 1
+        let snapSeq = latestSnapshotSeq
         Task { @MainActor [weak self] in
             guard let self else { return }
             let snapshot = await self.executor.captureSnapshot(windowGeneration: generation)
+            guard snapSeq == self.latestSnapshotSeq else { return }
             let prefsDict = AppPreferencesStore.toDict(self.preferences)
             if recordScanLog && snapshot.availability.isAvailable {
                 let freePct = snapshot.availability.metrics?.memoryFreePercent ?? 0
@@ -1492,30 +2154,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                     sub: scanSub
                 )
             }
-            var payloadDict = UIPayloadMapper.mapSnapshotDict(
-                snapshot,
-                ruleLoadResult: self.ruleLoadResult,
-                preferencesDict: prefsDict,
-                ledgerDict: self.ledgerDict,
-                isStalePreInjected: false
-            )
-            if !self.preferences.hideRealHostnameByDefault {
-                payloadDict["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
-            }
+            let payloadDict = self.buildPayloadDict(for: snapshot, prefsDict: prefsDict, isStalePreInjected: false)
             self.lastSnapshot = snapshot
             self.lastCachedPayloadDict = payloadDict
             self.updateStatusItemTitle()
             guard let currentWin = self.dashboardWindow, currentWin.windowGeneration == generation else { return }
             currentWin.sendToJS(functionName: "__onSnapshot", jsonObject: payloadDict)
-            self.windowReadyForRoutes = true
-            if let invalidMsg = self.pendingInvalidRouteMessage {
-                self.pendingInvalidRouteMessage = nil
-                self.sendNotice(currentWin, "warn", invalidMsg)
-            }
-            if let routeDict = self.pendingURLRoute {
-                self.pendingURLRoute = nil
-                currentWin.sendToJS(functionName: "__onURLRoute", jsonObject: routeDict)
-            }
+            self.windowReadyForRoutes = snapshot.canExecute
+            self.consumePendingRoutesIfNeeded(snapshot: snapshot, to: currentWin)
         }
     }
 
@@ -1523,9 +2169,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         ids: [String],
         mode: String,
         actionOverrides: [String: String],
+        fromExternalPreselection: Bool,
         generation: UInt64,
-        allowHeadless: Bool
+        allowHeadless: Bool,
+        expectedSnapshotID: UInt64? = nil,
+        expectedSnapshotAnchor: Date? = nil
     ) {
+        let now = Date()
         let win = dashboardWindow
         if !allowHeadless {
             guard let win, win.underlyingWindow != nil, win.windowGeneration == generation else { return }
@@ -1535,17 +2185,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
             return
         }
 
+        // Strict displayed-snapshot binding: never backfill lastSnapshot for missing or stale requests.
+        guard let reqSnapID = expectedSnapshotID,
+              reqSnapID > 0,
+              let liveSnap = lastSnapshot,
+              liveSnap.canExecute,
+              liveSnap.snapshotID == reqSnapID,
+              (expectedSnapshotAnchor == nil || expectedSnapshotAnchor == liveSnap.capturedAt) else {
+            let msg = L("列表已更新，请确认最新列表后再点击操作。", "清單已更新，請確認最新清單後再點擊操作。", "List updated; please review the latest state before acting.")
+            if allowHeadless && win == nil {
+                lastHeadlessFeedback = MenuBarFeedbackBanner(
+                    tone: "warn",
+                    title: L("列表已更新", "清單已更新", "List Updated"),
+                    detail: msg,
+                    items: lastHeadlessFeedback?.items ?? []
+                )
+                flashStatusItem(symbol: "!")
+                showHeadlessFeedbackPopover()
+                refreshBackgroundSnapshot()
+            } else {
+                sendNotice(win, "warn", msg, resetRunning: true)
+            }
+            return
+        }
+        let capturedAnchor = liveSnap.capturedAt
+
+        let selPrefs = preferences.toSelectionPreferences()
+        let disabledSet = selPrefs.disabledRuleIDs
+        let cachedTargets = liveSnap.targets
         let ruleByID = Dictionary(uniqueKeysWithValues: ruleLoadResult.catalog.targets.map { ($0.id, $0) })
+        let targetByID = Dictionary(uniqueKeysWithValues: cachedTargets.map { ($0.id, $0) })
+
+        func isTargetDisabled(_ id: String) -> Bool {
+            if disabledSet.contains(id) { return true }
+            if let t = targetByID[id] {
+                return TargetSelectionResolver.isDisabled(t, preferences: selPrefs)
+            }
+            if let r = ruleByID[id] {
+                return r.identity.allBundleIDs.contains { disabledSet.contains($0) }
+            }
+            return false
+        }
+
         let filteredIDs: [String]
         let confirmedRepairIDs: Set<String>
         var effectiveOverrides: [String: TargetActionOverride] = [:]
+        var requiresExternalConfirm = false
 
         if mode == "repair" {
             guard ids.count == 1,
                   let singleID = ids.first,
                   let rule = ruleByID[singleID],
-                  rule.tier == .repair else {
-                sendNotice(win, "warn", L("卡顿急救仅支持单选急救目标并二次确认。", "卡頓急救僅支援單選目標並二次確認。", "Quick Rescue requires a single target with confirmation."), resetRunning: true)
+                  rule.tier == .repair,
+                  !isTargetDisabled(singleID) else {
+                sendNotice(win, "warn", L("该急救目标不可用或已停用。", "該急救目標不可用或已停用。", "Rescue target is unavailable or disabled."), resetRunning: true)
                 return
             }
             filteredIDs = [singleID]
@@ -1554,8 +2247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
             guard ids.count == 1,
                   let singleID = ids.first,
                   let rule = ruleByID[singleID],
-                  rule.tier == .safe else {
-                sendNotice(win, "warn", L("该服务不支持单项轻刷。", "該服務不支援單項輕整理。", "Target does not support single-service refresh."), resetRunning: true)
+                  rule.tier == .safe,
+                  !isTargetDisabled(singleID) else {
+                sendNotice(win, "warn", L("该服务不支持单项轻刷或已停用。", "該服務不支援單項輕整理或已停用。", "Target is disabled or does not support single refresh."), resetRunning: true)
                 return
             }
             filteredIDs = [singleID]
@@ -1563,68 +2257,133 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         } else if mode == "singleQuit" || mode == "singleRestart" {
             guard ids.count == 1,
                   let singleID = ids.first,
-                  singleID.hasPrefix("dyn_") || (ruleByID[singleID]?.tier == .optional) else {
-                sendNotice(win, "warn", L("该目标不支持单点应用退出/重启。", "該目標不支援單點應用結束/重啟。", "Target does not support single-app quit/restart."), resetRunning: true)
+                  singleID.hasPrefix("dyn_") || (ruleByID[singleID]?.tier == .optional),
+                  !isTargetDisabled(singleID) else {
+                sendNotice(win, "warn", L("该目标不支持单点应用退出/重启或已停用。", "該目標不支援單點應用結束/重啟或已停用。", "Target is disabled or does not support quit/restart."), resetRunning: true)
                 return
             }
             filteredIDs = [singleID]
             confirmedRepairIDs = []
             effectiveOverrides[singleID] = (mode == "singleQuit") ? .quitOnly : .restart
         } else {
-            filteredIDs = ids.filter { id in
-                if let rule = ruleByID[id] {
-                    return rule.tier != .repair
+            let decision = selectionState.validateBatchSubmission(
+                ids: ids,
+                fromExternalFlag: fromExternalPreselection,
+                targets: cachedTargets,
+                preferences: selPrefs,
+                generation: generation,
+                at: now
+            )
+            switch decision {
+            case .rejectedExpiredExternal:
+                let msg = L("临时预选已过期，已清空勾选；请恢复普通选择或重新勾选。", "臨時預選已過期，已清空勾選；請恢復一般選擇或重新勾選。", "Temporary preselection expired and was cleared. Restore normal selection or pick items again.")
+                pushSelectionSnapshotToUI(forGeneration: generation, notice: msg)
+                if allowHeadless && win == nil {
+                    lastHeadlessFeedback = MenuBarFeedbackBanner(
+                        tone: "warn",
+                        title: L("预选已过期", "預選已過期", "Preselection Expired"),
+                        detail: msg,
+                        items: lastHeadlessFeedback?.items ?? []
+                    )
+                    flashStatusItem(symbol: "!")
+                    showHeadlessFeedbackPopover()
                 }
-                return id.hasPrefix("dyn_")
+                return
+            case .rejectedSelectionMismatch:
+                let msg = L("勾选状态已变化或包含不可用项，请重新核对后再操作。", "勾選狀態已變化或包含不可用項，請重新核對後再操作。", "Selection changed or contains ineligible items; please review and retry.")
+                pushSelectionSnapshotToUI(forGeneration: generation, notice: msg)
+                if allowHeadless && win == nil {
+                    lastHeadlessFeedback = MenuBarFeedbackBanner(
+                        tone: "warn",
+                        title: L("请重新核对勾选", "請重新核對勾選", "Review Selection"),
+                        detail: msg,
+                        items: lastHeadlessFeedback?.items ?? []
+                    )
+                    flashStatusItem(symbol: "!")
+                    showHeadlessFeedbackPopover()
+                }
+                return
+            case .rejectedEmptySelection:
+                sendNotice(win, "warn", L("请至少勾选一项可轻刷目标。", "請至少勾選一項可輕整理目標。", "Please select at least one eligible target to refresh."), resetRunning: true)
+                return
+            case .allowed(let validIDs, let mustConfirm, let authoritativeOverrides):
+                guard TargetSelectionResolver.validateBatchActionOverrides(
+                    clientOverrides: actionOverrides,
+                    authoritativeOverrides: authoritativeOverrides,
+                    validIDs: validIDs
+                ) else {
+                    let msg = L("批量动作配置已变化或不一致，请重新核对后再操作。", "批次動作設定已變化或不一致，請重新核對後再操作。", "Batch action settings changed or mismatched; please review and retry.")
+                    pushSelectionSnapshotToUI(forGeneration: generation, notice: msg)
+                    if allowHeadless && win == nil {
+                        lastHeadlessFeedback = MenuBarFeedbackBanner(
+                            tone: "warn",
+                            title: L("请重新核对动作", "請重新核對動作", "Review Actions"),
+                            detail: msg,
+                            items: lastHeadlessFeedback?.items ?? []
+                        )
+                        flashStatusItem(symbol: "!")
+                        showHeadlessFeedbackPopover()
+                    }
+                    return
+                }
+                filteredIDs = validIDs
+                requiresExternalConfirm = mustConfirm
+                for id in validIDs {
+                    if let authAction = authoritativeOverrides[id] {
+                        effectiveOverrides[id] = (authAction == "restart") ? .restart : .quitOnly
+                    }
+                }
             }
             confirmedRepairIDs = []
-            for id in filteredIDs {
-                if actionOverrides[id] == "quit" {
-                    effectiveOverrides[id] = .quitOnly
-                } else if actionOverrides[id] == "restart" {
-                    effectiveOverrides[id] = .restart
-                }
-            }
-            guard !filteredIDs.isEmpty else {
-                sendNotice(win, "warn", L("请至少勾选一项可轻刷目标。", "請至少勾選一項可輕整理目標。", "Please select at least one target to refresh."), resetRunning: true)
-                return
-            }
         }
 
         let lockedSet = Set(preferences.lockedTargetKeys)
-        let cachedTargets = lastSnapshot?.targets ?? []
         let hasUserLockedTarget = filteredIDs.contains { id in
             if lockedSet.contains(id) { return true }
-            if let bid = cachedTargets.first(where: { $0.id == id })?.bundleIdentifier, lockedSet.contains(bid) {
+            if let bid = targetByID[id]?.bundleIdentifier, lockedSet.contains(bid) {
                 return true
             }
             return false
         }
-        let forceConfirm = (mode == "repair") || hasUserLockedTarget
+        // Native-authoritative external preselection: stays required across cancel/retry and subset edits
+        // until explicitly confirmed into execution, cleared, or window closes.
+        let forceConfirm = (mode == "repair") || hasUserLockedTarget || requiresExternalConfirm
+        let capturedPreselectionID: UInt64? = (mode == "batch")
+            ? selectionState.activeExternal(forGeneration: generation, at: now)?.id
+            : nil
+        confirmationRequestSeq &+= 1
+        let confirmSeq = confirmationRequestSeq
+        pendingConfirmationSeq = confirmSeq
 
         isPreparingConfirmation = true
         Task { @MainActor [weak self] in
             guard let self else { return }
             let effGen = self.dashboardWindow?.windowGeneration ?? generation
+            await self.executor.setDisabledRuleIDs(disabledSet)
             if allowHeadless {
                 let hasSnap = await self.executor.latestSnapshot() != nil
                 let liveGen = await self.executor.currentGeneration()
                 if !hasSnap || liveGen != effGen {
-                    let refreshed = await self.executor.captureSnapshot(windowGeneration: effGen)
-                    let prefsDict = AppPreferencesStore.toDict(self.preferences)
-                    self.lastSnapshot = refreshed
-                    self.lastCachedPayloadDict = UIPayloadMapper.mapSnapshotDict(
-                        refreshed,
-                        ruleLoadResult: self.ruleLoadResult,
-                        preferencesDict: prefsDict,
-                        ledgerDict: self.ledgerDict,
-                        isStalePreInjected: false
+                    if self.pendingConfirmationSeq == confirmSeq {
+                        self.pendingConfirmationSeq = nil
+                    }
+                    if self.pendingConfirmationSeq == nil {
+                        self.isPreparingConfirmation = false
+                    }
+                    self.lastHeadlessFeedback = MenuBarFeedbackBanner(
+                        tone: "warn",
+                        title: self.L("列表已更新", "清單已更新", "List Updated"),
+                        detail: self.L("状态已刷新，请确认最新列表后再点击操作。", "狀態已重新整理，請確認最新清單後再點擊操作。", "Status refreshed; please review the latest list before acting."),
+                        items: self.lastHeadlessFeedback?.items ?? []
                     )
-                    self.updateStatusItemTitle()
+                    self.flashStatusItem(symbol: "!")
+                    self.showHeadlessFeedbackPopover()
+                    self.refreshBackgroundSnapshot()
+                    return
                 }
             }
             var preferredURLs: [String: URL] = [:]
-            for t in (self.lastSnapshot?.targets ?? []) where !t.hasMultiCopyConflict {
+            for t in cachedTargets where !t.hasMultiCopyConflict {
                 if let bound = t.boundBundleURL {
                     preferredURLs[t.id] = bound
                 }
@@ -1636,35 +2395,113 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                 preferredBundleURLs: preferredURLs,
                 actionOverrides: effectiveOverrides,
                 windowGeneration: effGen,
-                sourceIsMainFrame: true
+                sourceIsMainFrame: true,
+                expectedSnapshotID: reqSnapID,
+                expectedSnapshotCapturedAt: capturedAnchor
             )
 
             if !allowHeadless {
                 guard let currentWin = self.dashboardWindow,
                       currentWin.underlyingWindow != nil,
                       currentWin.windowGeneration == generation else {
-                    self.isPreparingConfirmation = false
+                    if self.pendingConfirmationSeq == confirmSeq {
+                        self.pendingConfirmationSeq = nil
+                    }
+                    if self.pendingConfirmationSeq == nil {
+                        self.isPreparingConfirmation = false
+                    }
                     return
                 }
             }
 
+            guard self.pendingConfirmationSeq == confirmSeq else {
+                if self.pendingConfirmationSeq == nil {
+                    self.isPreparingConfirmation = false
+                }
+                return
+            }
+
             switch planResult {
             case .failure(let reason):
+                self.pendingConfirmationSeq = nil
                 self.isPreparingConfirmation = false
-                self.sendNotice(self.dashboardWindow, "warn", self.L("无法生成安全执行计划（", "無法產生安全執行計畫（", "Cannot prepare plan (") + reason.rawValue + self.L("），请先重新体检。", "），請先重新體檢。", "); please rescan first."), resetRunning: true)
+                let msg = self.L("无法生成安全执行计划（", "無法產生安全執行計畫（", "Cannot prepare plan (") + reason.rawValue + self.L("），请先重新体检。", "），請先重新體檢。", "); please rescan first.")
+                if let win = self.dashboardWindow {
+                    self.sendNotice(win, "warn", msg, resetRunning: true)
+                } else {
+                    self.lastHeadlessFeedback = MenuBarFeedbackBanner(
+                        tone: "warn",
+                        title: self.L("操作未执行", "操作未執行", "Action Not Run"),
+                        detail: msg,
+                        items: self.lastHeadlessFeedback?.items ?? []
+                    )
+                    self.flashStatusItem(symbol: "!")
+                    self.showHeadlessFeedbackPopover()
+                }
             case .success(let plan):
                 if self.preferences.skipConfirm && !forceConfirm {
+                    self.pendingConfirmationSeq = nil
                     self.isPreparingConfirmation = false
-                    self.startPlanExecution(plan: plan, mode: mode, generation: effGen)
+                    if mode == "batch" {
+                        let startCheck = self.selectionState.validateExternalBeforeStart(
+                            expectedPreselectionID: capturedPreselectionID,
+                            generation: effGen,
+                            at: Date()
+                        )
+                        if startCheck != .allowed {
+                            self.handleRejectedBatchStart(startCheck, generation: effGen, allowHeadless: allowHeadless)
+                            return
+                        }
+                    }
+                    self.startPlanExecution(
+                        plan: plan,
+                        mode: mode,
+                        generation: effGen,
+                        expectedPreselectionID: capturedPreselectionID
+                    )
                 } else {
                     self.presentConfirmationAlert(
                         plan: plan,
                         mode: mode,
                         forceConfirm: forceConfirm,
                         generation: effGen,
-                        window: self.dashboardWindow?.underlyingWindow
+                        window: self.dashboardWindow?.underlyingWindow,
+                        confirmSeq: confirmSeq,
+                        expectedPreselectionID: capturedPreselectionID
                     )
                 }
+            }
+        }
+    }
+
+    private func handleRejectedBatchStart(_ check: BatchStartValidation, generation: UInt64, allowHeadless: Bool) {
+        let win = dashboardWindow
+        if check == .rejectedExpiredExternal {
+            let msg = L("临时预选已过期，已清空勾选；请恢复普通选择或重新勾选。", "臨時預選已過期，已清空勾選；請恢復一般選擇或重新勾選。", "Temporary preselection expired and was cleared. Restore normal selection or pick items again.")
+            pushSelectionSnapshotToUI(forGeneration: generation, notice: msg)
+            if allowHeadless && win == nil {
+                lastHeadlessFeedback = MenuBarFeedbackBanner(
+                    tone: "warn",
+                    title: L("预选已过期", "預選已過期", "Preselection Expired"),
+                    detail: msg,
+                    items: lastHeadlessFeedback?.items ?? []
+                )
+                flashStatusItem(symbol: "!")
+                showHeadlessFeedbackPopover()
+            }
+        } else {
+            let msg = L("预选状态已变化，旧确认已失效，请核对当前列表后再操作。", "預選狀態已變化，舊確認已失效，請核對目前清單後再操作。", "Preselection changed; previous confirmation cancelled. Please review the current list.")
+            if let win, win.windowGeneration == generation {
+                sendNotice(win, "warn", msg, resetRunning: true)
+            } else if allowHeadless && win == nil {
+                lastHeadlessFeedback = MenuBarFeedbackBanner(
+                    tone: "warn",
+                    title: L("旧确认已失效", "舊確認已失效", "Confirmation Cancelled"),
+                    detail: msg,
+                    items: lastHeadlessFeedback?.items ?? []
+                )
+                flashStatusItem(symbol: "!")
+                showHeadlessFeedbackPopover()
             }
         }
     }
@@ -1798,7 +2635,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         mode: String,
         forceConfirm: Bool,
         generation: UInt64,
-        window: NSWindow?
+        window: NSWindow?,
+        confirmSeq: UInt64,
+        expectedPreselectionID: UInt64?
     ) {
         let isRepair = (mode == "repair")
         let alert = NSAlert()
@@ -1931,18 +2770,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                 guard let self else { return }
                 self.detailPopover?.performClose(nil)
                 self.detailPopover = nil
-                self.isPreparingConfirmation = false
+                let isCurrentConfirm = (self.pendingConfirmationSeq == confirmSeq)
+                if isCurrentConfirm {
+                    self.pendingConfirmationSeq = nil
+                }
+                if self.pendingConfirmationSeq == nil {
+                    self.isPreparingConfirmation = false
+                }
                 guard response == .alertSecondButtonReturn else {
-                    self.sendNotice(self.dashboardWindow, "info", self.L("已取消本次操作（未向任何进程发送指令）。", "已取消本次操作（未向任何進程發送指令）。", "Cancelled (no action sent to any process)."), resetRunning: true)
+                    if isCurrentConfirm {
+                        self.sendNotice(self.dashboardWindow, "info", self.L("已取消本次操作（未向任何进程发送指令）。", "已取消本次操作（未向任何進程發送指令）。", "Cancelled (no action sent to any process)."), resetRunning: true)
+                    }
                     return
+                }
+                guard isCurrentConfirm else {
+                    self.handleRejectedBatchStart(.rejectedSupersededExternal, generation: generation, allowHeadless: window == nil)
+                    return
+                }
+                if window != nil {
+                    guard let curWin = self.dashboardWindow,
+                          curWin.underlyingWindow != nil,
+                          curWin.windowGeneration == generation else {
+                        return
+                    }
+                }
+                if mode == "batch" {
+                    let startCheck = self.selectionState.validateExternalBeforeStart(
+                        expectedPreselectionID: expectedPreselectionID,
+                        generation: generation,
+                        at: Date()
+                    )
+                    if startCheck != .allowed {
+                        self.handleRejectedBatchStart(startCheck, generation: generation, allowHeadless: window == nil)
+                        return
+                    }
                 }
                 if !forceConfirm, alert.suppressionButton?.state == .on, !self.preferences.skipConfirm {
                     self.preferences.skipConfirm = true
                     AppPreferencesStore.save(self.preferences)
                     let prefsDict = AppPreferencesStore.toDict(self.preferences)
-                    self.dashboardWindow?.sendToJS(functionName: "__onPreferences", jsonObject: prefsDict)
+                    self.dashboardWindow?.sendToJS(functionName: "__onPreferences", jsonObject: self.prefsDictForJS(prefsDict))
                 }
-                self.startPlanExecution(plan: plan, mode: mode, generation: generation)
+                self.startPlanExecution(
+                    plan: plan,
+                    mode: mode,
+                    generation: generation,
+                    expectedPreselectionID: expectedPreselectionID
+                )
             }
         }
 
@@ -1955,8 +2829,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         }
     }
 
-    private func startPlanExecution(plan: ExecutionPlan, mode: String, generation: UInt64) {
+    private func startPlanExecution(
+        plan: ExecutionPlan,
+        mode: String,
+        generation: UInt64,
+        expectedPreselectionID: UInt64? = nil
+    ) {
         guard activeExecutionTask == nil else { return }
+        // Re-verify preselection identity & expiry and consume only the matching preselection.
+        if mode == "batch" {
+            let startCheck = selectionState.validateExternalBeforeStart(
+                expectedPreselectionID: expectedPreselectionID,
+                generation: generation,
+                at: Date()
+            )
+            guard startCheck == .allowed else {
+                handleRejectedBatchStart(startCheck, generation: generation, allowHeadless: dashboardWindow == nil)
+                return
+            }
+            _ = selectionState.consumeExternalOnBatchExecutionStart(
+                generation: generation,
+                expectedPreselectionID: expectedPreselectionID
+            )
+        }
         dashboardWindow?.sendToJS(
             functionName: "__onExecutionStarted",
             jsonObject: ["windowGeneration": generation, "mode": mode]
@@ -1965,6 +2860,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
         activeExecutionTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let started = Date()
+            let beforeSnap = self.lastSnapshot
             defer {
                 self.activeExecutionTask = nil
                 self.finishPendingLifecycleIfNeeded()
@@ -1982,17 +2878,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                 }
             )
 
+            var recoverItems: [MenuBarRecoveryItem] = []
+            var reopenItems: [MenuBarRecoveryItem] = []
+            var seenRecover = Set<String>()
+            var seenReopen = Set<String>()
+
             for step in report.steps {
                 if case .failedOrUnconfirmed(.reopenFailed(let recoveryURL)) = step.outcome,
                    let recoveryURL {
                     self.recoveryURLsByTargetID[step.targetID] = recoveryURL
+                    if seenRecover.insert(step.targetID).inserted {
+                        recoverItems.append(MenuBarRecoveryItem(
+                            targetID: step.targetID,
+                            displayName: self.localizedTargetDisplayName(forTargetID: step.targetID, snapshot: beforeSnap),
+                            kind: .recover
+                        ))
+                    }
                 } else if step.outcome == .quitConfirmedOnly,
                           let bound = await self.executor.boundBundleURL(forTargetID: step.targetID) {
                     self.reopenableURLsByTargetID[step.targetID] = bound
+                    if seenReopen.insert(step.targetID).inserted && !seenRecover.contains(step.targetID) {
+                        reopenItems.append(MenuBarRecoveryItem(
+                            targetID: step.targetID,
+                            displayName: self.localizedTargetDisplayName(forTargetID: step.targetID, snapshot: beforeSnap),
+                            kind: .reopen
+                        ))
+                    }
                 } else if step.outcome.isActionExecutedAndObserved {
                     self.recoveryURLsByTargetID.removeValue(forKey: step.targetID)
+                    self.reopenableURLsByTargetID.removeValue(forKey: step.targetID)
                 }
             }
+            // Preserve any previously unresolved reopen failures
+            for (prevID, _) in self.recoveryURLsByTargetID.sorted(by: { $0.key < $1.key }) where seenRecover.insert(prevID).inserted {
+                recoverItems.append(MenuBarRecoveryItem(
+                    targetID: prevID,
+                    displayName: self.localizedTargetDisplayName(forTargetID: prevID, snapshot: beforeSnap),
+                    kind: .recover
+                ))
+            }
+            let combinedRecoveryItems = recoverItems + reopenItems
 
             let finalGen = self.dashboardWindow?.windowGeneration ?? generation
             let afterSnapshot = await self.executor.captureSnapshot(windowGeneration: finalGen)
@@ -2001,22 +2926,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
             self.recordExecutionToLedger(plan: plan, mode: mode, report: report, freedMB: freedMiB)
 
             let ledgerSnapshot = self.ledgerDict
-            var updatedPayloadDict = UIPayloadMapper.mapSnapshotDict(
+            let selSnapshot = self.currentSelectionSnapshot(for: afterSnapshot.targets, generation: finalGen)
+            let updatedPayloadDict = UIPayloadMapper.mapSnapshotDict(
                 afterSnapshot,
                 ruleLoadResult: self.ruleLoadResult,
                 preferencesDict: prefsDict,
                 ledgerDict: ledgerSnapshot,
-                isStalePreInjected: false
+                isStalePreInjected: false,
+                selectionState: selSnapshot,
+                nativeSelectionEpoch: self.selectionState.nativeSelectionEpoch,
+                appliedClientSelectionRev: self.lastHandledClientSelectionRev
             )
+            var finalPayload = updatedPayloadDict
             if !self.preferences.hideRealHostnameByDefault {
-                updatedPayloadDict["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+                finalPayload["defaultHostName"] = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
             }
             self.lastSnapshot = afterSnapshot
-            self.lastCachedPayloadDict = updatedPayloadDict
+            self.lastCachedPayloadDict = finalPayload
             self.updateStatusItemTitle()
 
             let duration = ((Date().timeIntervalSince(started) * 10).rounded()) / 10
-            let afterSnapDict = (updatedPayloadDict["snapshot"] as? [String: Any]) ?? [:]
+            let afterSnapDict = (finalPayload["snapshot"] as? [String: Any]) ?? [:]
             let doneDict = UIPayloadMapper.mapExecutionDoneDict(
                 windowGeneration: finalGen,
                 mode: mode,
@@ -2024,16 +2954,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WebDashboardDelegate, 
                 orderedTargetIDs: plan.orderedTargetIDs,
                 durationSeconds: duration,
                 ledgerDict: ledgerSnapshot,
-                afterSnapshotDict: afterSnapDict
+                afterSnapshotDict: afterSnapDict,
+                selectionState: selSnapshot,
+                nativeSelectionEpoch: self.selectionState.nativeSelectionEpoch,
+                appliedClientSelectionRev: self.lastHandledClientSelectionRev
             )
             self.lastDoneSummaryText = "\(self.localizedSummaryHeadline(report.summary))（\(duration)s）"
 
             if let win = self.dashboardWindow {
                 win.sendToJS(functionName: "__onDone", jsonObject: doneDict)
-                self.windowReadyForRoutes = true
-                if let routeDict = self.pendingURLRoute {
-                    self.pendingURLRoute = nil
-                    win.sendToJS(functionName: "__onURLRoute", jsonObject: routeDict)
+                self.windowReadyForRoutes = afterSnapshot.canExecute
+                self.consumePendingRoutesIfNeeded(snapshot: afterSnapshot, to: win)
+            } else {
+                let headline = self.localizedSummaryHeadline(report.summary)
+                let rejected = report.rejectedReason != nil
+                let hasFail = report.summary.failedCount > 0 || rejected || !recoverItems.isEmpty
+                let hasSkip = report.summary.skippedCount > 0
+                let tone = hasFail ? "err" : (hasSkip ? "warn" : "ok")
+                let title: String
+                if rejected {
+                    title = self.L("执行已拒绝", "執行已拒絕", "Execution Rejected")
+                } else if hasFail {
+                    title = self.L("存在未确认或重开失败项", "存在未確認或重開失敗項", "Unconfirmed or Relaunch Failed")
+                } else if report.summary.completedCount == 0 {
+                    title = self.L("本次未执行任何目标", "本次未執行任何目標", "Nothing Executed")
+                } else if hasSkip {
+                    title = self.L("已完成（含跳过项）", "已完成（含略過項）", "Completed (With Skips)")
+                } else {
+                    title = self.L("轻刷完成", "輕整理完成", "Refresh Complete")
+                }
+                self.lastHeadlessFeedback = MenuBarFeedbackBanner(
+                    tone: tone,
+                    title: title,
+                    detail: "\(headline)（\(duration)s）",
+                    items: combinedRecoveryItems
+                )
+                self.flashStatusItem(symbol: hasFail || report.summary.completedCount == 0 ? "!" : "✓")
+                if hasFail || hasSkip || report.summary.completedCount == 0 || !combinedRecoveryItems.isEmpty {
+                    self.showHeadlessFeedbackPopover()
                 }
             }
         }

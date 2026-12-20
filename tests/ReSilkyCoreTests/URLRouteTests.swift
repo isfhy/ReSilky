@@ -37,11 +37,11 @@ struct URLRouteTests {
         #expect(rescueRoute.action == .openTab(tab: .rescue, subtab: nil))
 
         let refreshSafe = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://refresh?preset=safe")))
-        #expect(refreshSafe.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: []))
+        #expect(refreshSafe.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: [], hadExplicitTargets: false))
         #expect(refreshSafe.requiresManualConfirmation == true)
 
         let refreshTargets = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://refresh?targets=quicklook,dock")))
-        #expect(refreshTargets.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["quicklook", "dock"]))
+        #expect(refreshTargets.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["quicklook", "dock"], hadExplicitTargets: true))
 
         let repairFinder = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://repair?target=finder")))
         #expect(repairFinder.action == .prepareRepair(targetID: "finder"))
@@ -70,13 +70,13 @@ struct URLRouteTests {
         #expect(traversal.action == .invalid(reason: "invalid_path"))
 
         let xssTargets = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://refresh?targets=%3Cscript%3E,quicklook")))
-        #expect(xssTargets.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["quicklook"]))
+        #expect(xssTargets.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["quicklook"], hadExplicitTargets: true))
 
         // 4. Strip auto/force/silent/kill bypass params and enforce manual confirmation
         let bypassAttempt = ReSilkyURLRouter.parse(
             try #require(URL(string: "resilky://refresh?preset=safe&auto=1&force=true&silent=1&kill=yes"))
         )
-        #expect(bypassAttempt.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: []))
+        #expect(bypassAttempt.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: [], hadExplicitTargets: false))
         #expect(bypassAttempt.strippedUnsafeParams == ["auto", "force", "silent", "kill"])
         #expect(bypassAttempt.requiresManualConfirmation == true)
 
@@ -95,13 +95,83 @@ struct URLRouteTests {
 
         // 7. Explicit targets= with only invalid targets must NOT fall back to presetSafe=true
         let invalidExplicit = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://refresh?targets=main_chrome,WindowServer")))
-        #expect(invalidExplicit.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["WindowServer"]))
+        #expect(invalidExplicit.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["WindowServer"], hadExplicitTargets: true))
         #expect(ReSilkyURLRouter.filterRefreshTargetIDs(["WindowServer"], against: catalog).isEmpty)
 
         let bareRefresh = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://refresh")))
-        #expect(bareRefresh.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: []))
+        #expect(bareRefresh.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: [], hadExplicitTargets: false))
 
         let presetWithBadTarget = ReSilkyURLRouter.parse(try #require(URL(string: "resilky://refresh?preset=safe&targets=WindowServer")))
-        #expect(presetWithBadTarget.action == .prepareRefresh(presetSafe: true, requestedTargetIDs: ["WindowServer"]))
+        #expect(presetWithBadTarget.action == .prepareRefresh(presetSafe: false, requestedTargetIDs: ["WindowServer"], hadExplicitTargets: true))
+    }
+
+    @Test("P0-3 A 回归：从原始 URL 到最终预选结果，语法或白名单清洗为空绝不扩至安全预设")
+    func endToEndRefreshRouteToSelection() throws {
+        let catalog = try TestFixtures.loadBuiltinCatalog()
+        let label = RuleI18nEntry(name: "t", subtitle: "", impactNote: "")
+        let sixSafeIDs = ["quicklook", "applespell", "notification_center", "sogou_input", "apple_scim", "dock"]
+        let snapshotTargets = sixSafeIDs.map { id in
+            TargetSnapshot(
+                id: id,
+                tier: .safe,
+                sourceKind: .verifiedRule,
+                hasDedicatedGuardrail: false,
+                bundleIdentifier: "com.test.\(id)",
+                defaultChecked: true,
+                alwaysShow: true,
+                installed: true,
+                running: true,
+                rssMiB: 80.0,
+                processCount: 1,
+                boundBundleURL: nil,
+                hasMultiCopyConflict: false,
+                i18nZh: label,
+                i18nZhHant: label,
+                i18nEn: label
+            )
+        }
+        let prefs = TargetSelectionPreferences(
+            rememberSelection: true,
+            includeDockInDefaultSafe: true,
+            hasSavedSelection: false
+        )
+
+        func resolveFromRawURL(_ raw: String, preferences: TargetSelectionPreferences = prefs) throws -> [String] {
+            let route = ReSilkyURLRouter.parse(try #require(URL(string: raw)))
+            guard case .prepareRefresh(let presetSafe, let requestedIDs, let hadExplicitTargets) = route.action else {
+                Issue.record("Expected prepareRefresh for \(raw)")
+                return []
+            }
+            let safeIDs = ReSilkyURLRouter.filterRefreshTargetIDs(requestedIDs, against: catalog)
+            let resolved = TargetSelectionResolver.resolveExternalPreselection(
+                targets: snapshotTargets,
+                presetSafe: hadExplicitTargets ? false : presetSafe,
+                requestedTargetIDs: safeIDs,
+                hadExplicitTargets: hadExplicitTargets,
+                preferences: preferences
+            )
+            return resolved.selectedTargetIDs
+        }
+
+        // All invalid explicit target variants must yield 0 items
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe&targets=main_chrome").isEmpty)
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe&targets=bad-id").isEmpty)
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe&targets=WindowServer").isEmpty)
+        #expect(try resolveFromRawURL("resilky://refresh?targets=main_chrome").isEmpty)
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe&targets=").isEmpty)
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe&targets=,,,").isEmpty)
+
+        // Mixed valid + invalid explicit targets retain only the valid subset
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe&targets=bad-id,quicklook") == ["quicklook"])
+        #expect(try resolveFromRawURL("resilky://refresh?targets=main_chrome,quicklook,finder") == ["quicklook"])
+
+        // Pure safe preset and bare refresh still select eligible safe defaults
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe").count == 6)
+        #expect(try resolveFromRawURL("resilky://refresh").count == 6)
+
+        var disabledPrefs = prefs
+        disabledPrefs.disabledRuleIDs = ["quicklook"]
+        #expect(try resolveFromRawURL("resilky://refresh?preset=safe", preferences: disabledPrefs).count == 5)
+        #expect(try resolveFromRawURL("resilky://refresh?targets=quicklook", preferences: disabledPrefs).isEmpty)
     }
 }

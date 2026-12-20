@@ -12,6 +12,8 @@ protocol WebDashboardDelegate: AnyObject {
         ids: [String],
         mode: String,
         actionOverrides: [String: String],
+        fromExternalPreselection: Bool,
+        snapshotID: UInt64?,
         generation: UInt64
     )
     func dashboardDidToggleHostname(reveal: Bool, generation: UInt64)
@@ -24,9 +26,18 @@ protocol WebDashboardDelegate: AnyObject {
     func dashboardDidRequestCheckForUpdates(generation: UInt64)
     func dashboardDidRequestOpenReleasePage(urlString: String, generation: UInt64)
     func dashboardDidUpdatePreferences(_ updates: [String: Any], generation: UInt64)
+    func dashboardDidSyncSessionSelection(ids: [String], isExternal: Bool, generation: UInt64)
+    func dashboardDidSyncSessionSelection(ids: [String], isExternal: Bool, selectionRev: UInt64?, expectedNativeEpoch: UInt64?, generation: UInt64)
+    func dashboardDidClearExternalPreselection(generation: UInt64)
     func dashboardDidRequestOpenLoginItemsSettings(generation: UInt64)
     func dashboardDidRejectInvalidRequest(reason: String, generation: UInt64)
     func dashboardDidClose(generation: UInt64)
+}
+
+extension WebDashboardDelegate {
+    func dashboardDidSyncSessionSelection(ids: [String], isExternal: Bool, selectionRev: UInt64?, expectedNativeEpoch: UInt64?, generation: UInt64) {
+        dashboardDidSyncSessionSelection(ids: ids, isExternal: isExternal, generation: generation)
+    }
 }
 
 @MainActor
@@ -277,6 +288,36 @@ final class WebDashboardWindow: NSObject, NSWindowDelegate, WKNavigationDelegate
         !s.isEmpty && s.count <= 64 && s.allSatisfy { ch in ch.isASCII && (ch.isLetter || ch.isNumber || ch == "_") }
     }
 
+    private static func parsePositiveSnapshotID(_ raw: Any?) -> UInt64? {
+        guard let num = parseNonNegativeUInt64(raw), num > 0 else { return nil }
+        return num
+    }
+
+    private static func parseNonNegativeUInt64(_ raw: Any?) -> UInt64? {
+        guard let num = raw as? NSNumber else { return nil }
+        if CFGetTypeID(num) == CFBooleanGetTypeID() { return nil }
+        let dbl = num.doubleValue
+        guard dbl.isFinite, dbl >= 0, dbl <= 9_007_199_254_740_991.0, dbl.rounded() == dbl else {
+            return nil
+        }
+        return UInt64(dbl)
+    }
+
+    private static func parseStrictActionOverrides(_ raw: Any?) -> [String: String]? {
+        guard let raw, !(raw is NSNull) else { return [:] }
+        guard let dict = raw as? [String: Any] else { return nil }
+        var overrides: [String: String] = [:]
+        for (k, v) in dict {
+            guard isValidTargetIdentifier(k),
+                  let str = v as? String,
+                  (str == "quit" || str == "restart") else {
+                return nil
+            }
+            overrides[k] = str
+        }
+        return overrides
+    }
+
     fileprivate func handleScriptMessage(_ message: WKScriptMessage) {
         guard isActive,
               let webView,
@@ -314,18 +355,26 @@ final class WebDashboardWindow: NSObject, NSWindowDelegate, WKNavigationDelegate
                 return
             }
             let sanitizedIDs = rawIDs.filter { Self.isValidTargetIdentifier($0) }
-            guard !sanitizedIDs.isEmpty else { return }
-
-            var overrides: [String: String] = [:]
-            if let rawOverrides = body["actionOverrides"] as? [String: String] {
-                for (k, v) in rawOverrides where Self.isValidTargetIdentifier(k) && (v == "quit" || v == "restart") {
-                    overrides[k] = v
-                }
+            guard !sanitizedIDs.isEmpty, sanitizedIDs.count == rawIDs.count else {
+                dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "invalid_target_id", generation: windowGeneration)
+                return
             }
+            guard let snapshotID = Self.parsePositiveSnapshotID(body["snapshotID"]) else {
+                dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "missing_snapshot_id", generation: windowGeneration)
+                return
+            }
+
+            guard let overrides = Self.parseStrictActionOverrides(body["actionOverrides"]) else {
+                dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "invalid_action_override", generation: windowGeneration)
+                return
+            }
+            let fromExternal = (body["fromExternalPreselection"] as? Bool) ?? false
             dashboardDelegate?.dashboardDidRequestExecute(
                 ids: sanitizedIDs,
                 mode: mode,
                 actionOverrides: overrides,
+                fromExternalPreselection: fromExternal,
+                snapshotID: snapshotID,
                 generation: windowGeneration
             )
 
@@ -381,8 +430,54 @@ final class WebDashboardWindow: NSObject, NSWindowDelegate, WKNavigationDelegate
             dashboardDelegate?.dashboardDidRequestOpenReleasePage(urlString: urlString, generation: windowGeneration)
 
         case "updatePreferences":
-            guard let updates = body["preferences"] as? [String: Any] else { return }
+            guard let rawUpdates = body["preferences"] as? [String: Any] else { return }
+            var updates = rawUpdates.filter { !$0.key.hasPrefix("__") }
+            if let revRaw = body["selectionRev"], !(revRaw is NSNull) {
+                guard let rev = Self.parseNonNegativeUInt64(revRaw) else {
+                    dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "invalid_selection_sync", generation: windowGeneration)
+                    return
+                }
+                updates["__selectionRev"] = NSNumber(value: rev)
+            }
+            if let epochRaw = body["expectedNativeEpoch"], !(epochRaw is NSNull) {
+                guard let epoch = Self.parseNonNegativeUInt64(epochRaw) else {
+                    dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "invalid_selection_sync", generation: windowGeneration)
+                    return
+                }
+                updates["__expectedNativeEpoch"] = NSNumber(value: epoch)
+            }
+            if let rawSel = body["sessionSelectionIDs"], !(rawSel is NSNull) {
+                guard let rawIDs = rawSel as? [String], rawIDs.count <= 64 else {
+                    dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "invalid_selection_sync", generation: windowGeneration)
+                    return
+                }
+                let sanitizedIDs = rawIDs.filter { Self.isValidTargetIdentifier($0) }
+                guard sanitizedIDs.count == rawIDs.count else {
+                    dashboardDelegate?.dashboardDidRejectInvalidRequest(reason: "invalid_selection_sync", generation: windowGeneration)
+                    return
+                }
+                updates["__sessionSelectionIDs"] = sanitizedIDs
+                updates["__sessionSelectionIsExternal"] = (body["sessionSelectionIsExternal"] as? Bool) ?? false
+            }
             dashboardDelegate?.dashboardDidUpdatePreferences(updates, generation: windowGeneration)
+
+        case "syncSessionSelection":
+            guard let rawIDs = body["ids"] as? [String], rawIDs.count <= 64 else { return }
+            let sanitizedIDs = rawIDs.filter { Self.isValidTargetIdentifier($0) }
+            guard sanitizedIDs.count == rawIDs.count else { return }
+            let isExternal = (body["isExternal"] as? Bool) ?? false
+            let rev = Self.parseNonNegativeUInt64(body["selectionRev"])
+            let epoch = Self.parseNonNegativeUInt64(body["expectedNativeEpoch"])
+            dashboardDelegate?.dashboardDidSyncSessionSelection(
+                ids: sanitizedIDs,
+                isExternal: isExternal,
+                selectionRev: rev,
+                expectedNativeEpoch: epoch,
+                generation: windowGeneration
+            )
+
+        case "clearExternalPreselection":
+            dashboardDelegate?.dashboardDidClearExternalPreselection(generation: windowGeneration)
 
         case "openLoginItemsSettings":
             dashboardDelegate?.dashboardDidRequestOpenLoginItemsSettings(generation: windowGeneration)

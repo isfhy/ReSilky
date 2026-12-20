@@ -28,7 +28,7 @@ private final class HydrationProbeDelegate: WebDashboardDelegate {
     }
 
     func dashboardDidRequestRefresh(generation: UInt64) {}
-    func dashboardDidRequestExecute(ids: [String], mode: String, actionOverrides: [String: String], generation: UInt64) {}
+    func dashboardDidRequestExecute(ids: [String], mode: String, actionOverrides: [String: String], fromExternalPreselection: Bool, snapshotID: UInt64?, generation: UInt64) {}
     func dashboardDidToggleHostname(reveal: Bool, generation: UInt64) {}
     func dashboardDidRequestRecovery(targetID: String, generation: UInt64) {}
     func dashboardDidRequestReopenApp(targetID: String, generation: UInt64) {}
@@ -39,6 +39,8 @@ private final class HydrationProbeDelegate: WebDashboardDelegate {
     func dashboardDidRequestCheckForUpdates(generation: UInt64) {}
     func dashboardDidRequestOpenReleasePage(urlString: String, generation: UInt64) {}
     func dashboardDidUpdatePreferences(_ updates: [String: Any], generation: UInt64) {}
+    func dashboardDidSyncSessionSelection(ids: [String], isExternal: Bool, generation: UInt64) {}
+    func dashboardDidClearExternalPreselection(generation: UInt64) {}
     func dashboardDidRequestOpenLoginItemsSettings(generation: UInt64) {}
     func dashboardDidRejectInvalidRequest(reason: String, generation: UInt64) {}
     func dashboardDidClose(generation: UInt64) {}

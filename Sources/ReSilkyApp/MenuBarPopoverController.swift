@@ -54,13 +54,38 @@ private final class PopoverButton: NSButton {
     }
 }
 
+struct MenuBarRecoveryItem: Equatable {
+    enum Kind: String {
+        case recover
+        case reopen
+    }
+    let targetID: String
+    let displayName: String
+    let kind: Kind
+}
+
+struct MenuBarFeedbackBanner {
+    let tone: String
+    let title: String
+    let detail: String
+    let items: [MenuBarRecoveryItem]
+}
+
 @MainActor
 final class MenuBarPopoverController: NSViewController {
     private let snapshot: SystemSnapshot?
     private let preferences: AppPreferencesStore.StoredPreferences
     private let lang: String
     private let isDark: Bool
-    var onAction: ((String, [String], [String: String]) -> Void)?
+    private let isRefreshing: Bool
+    private let snapshotID: UInt64?
+    private let snapshotAnchor: Date?
+    private let recentFeedback: MenuBarFeedbackBanner?
+    private let resolvedBatchSelection: ResolvedTier1Selection?
+    private let isExternalSelectionActive: Bool
+    private let isExternalSelectionExpired: Bool
+    var onAction: ((String, [String], [String: String], UInt64?, Date?) -> Void)?
+    var onDismissFeedback: (() -> Void)?
 
     private var batchCandidateIDs: [String] = []
     private var batchActionOverrides: [String: String] = [:]
@@ -69,12 +94,26 @@ final class MenuBarPopoverController: NSViewController {
         snapshot: SystemSnapshot?,
         preferences: AppPreferencesStore.StoredPreferences,
         lang: String,
-        isDark: Bool
+        isDark: Bool,
+        isRefreshing: Bool = false,
+        snapshotID: UInt64? = nil,
+        snapshotAnchor: Date? = nil,
+        recentFeedback: MenuBarFeedbackBanner? = nil,
+        resolvedBatchSelection: ResolvedTier1Selection? = nil,
+        isExternalSelectionActive: Bool = false,
+        isExternalSelectionExpired: Bool = false
     ) {
         self.snapshot = snapshot
         self.preferences = preferences
         self.lang = lang
         self.isDark = isDark
+        self.isRefreshing = isRefreshing
+        self.snapshotID = snapshotID
+        self.snapshotAnchor = snapshotAnchor
+        self.recentFeedback = recentFeedback
+        self.resolvedBatchSelection = resolvedBatchSelection
+        self.isExternalSelectionActive = isExternalSelectionActive
+        self.isExternalSelectionExpired = isExternalSelectionExpired
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -226,8 +265,8 @@ final class MenuBarPopoverController: NSViewController {
         iconView.layer?.masksToBounds = true
         root.addSubview(iconView)
 
-        let metrics = snapshot?.availability.metrics
-        let isAvail = snapshot?.availability.isAvailable == true
+        let metrics = isRefreshing ? nil : snapshot?.availability.metrics
+        let isAvail = !isRefreshing && (snapshot?.availability.isAvailable == true)
         let isBusy: Bool
         if let m = metrics {
             let cores = max(1, m.cpuCores)
@@ -236,7 +275,7 @@ final class MenuBarPopoverController: NSViewController {
         } else {
             isBusy = false
         }
-        let dotColor = (isAvail && !isBusy) ? dotGreen : Self.hex(0xF59E0B)
+        let dotColor = isRefreshing ? Self.hex(0x64748B) : ((isAvail && !isBusy) ? dotGreen : Self.hex(0xF59E0B))
 
         let dotHalo = NSView(frame: NSRect(x: pad + 39, y: y + 4, width: 10, height: 10))
         styleView(dotHalo, bg: dotColor.withAlphaComponent(0.24), r: 5)
@@ -246,7 +285,9 @@ final class MenuBarPopoverController: NSViewController {
         root.addSubview(dotHalo)
 
         let statusStr: String
-        if snapshot == nil {
+        if isRefreshing {
+            statusStr = L("正在读取最新状态…", "正在讀取最新狀態…", "Refreshing status…")
+        } else if snapshot == nil {
             statusStr = L("采样初始化中", "取樣初始化中", "Initializing")
         } else if !isAvail {
             statusStr = L("指标不可用", "指標不可用", "Metrics Unavailable")
@@ -267,7 +308,7 @@ final class MenuBarPopoverController: NSViewController {
                 uptimeStr = days > 0 ? "未重启 \(days)天 \(hrs)小时" : "未重启 \(hrs)小时"
             }
         } else {
-            uptimeStr = "--"
+            uptimeStr = isRefreshing ? L("同步当前运行实例", "同步目前執行實例", "Syncing live apps") : "--"
         }
         addLabel(to: root, text: uptimeStr, frame: NSRect(x: pad + 39, y: y + 19, width: 188, height: 14), size: 11, color: txt2, mono: true)
 
@@ -276,42 +317,148 @@ final class MenuBarPopoverController: NSViewController {
         addLabel(to: root, text: L("可用内存", "可用記憶體", "Free RAM"), frame: NSRect(x: width - pad - 82, y: y + 20, width: 82, height: 13), size: 10, weight: .medium, color: txt3, align: .right)
         y += 46
 
-        // 2. Tier 1 candidates & Tier 2 Top 3
-        let ignoredSet = Set(preferences.ignoredBundleIDs)
-        let excludedBuiltinSet = Set(preferences.tier1ExcludedBuiltinIDs)
-        let customTier1Set = Set(preferences.tier1CustomKeys)
-        let savedSelectedSet = Set(preferences.savedSelectedTargetIDs)
-        let hasSavedSelection = preferences.rememberSelection && preferences.hasSavedSelection
-
-        var tier1TotalMB = 0.0
-        var thirdPartyRunning: [TargetSnapshot] = []
-
-        for t in (snapshot?.targets ?? []) where t.tier != .repair {
-            let key = targetKey(for: t)
-            if ignoredSet.contains(key) { continue }
-            let isDefaultSafe = (t.tier == .safe)
-            let isInTier1 = !t.hasMultiCopyConflict && (isDefaultSafe ? !excludedBuiltinSet.contains(t.id) : customTier1Set.contains(key))
-            if isInTier1 {
-                guard t.running else { continue }
-                let dockAllowed = (t.id != "dock" || preferences.includeDockInDefaultSafe)
-                let checked = dockAllowed && (hasSavedSelection ? savedSelectedSet.contains(t.id) : true)
-                if checked {
-                    batchCandidateIDs.append(t.id)
-                    tier1TotalMB += t.rssMiB
-                    if !isDefaultSafe {
-                        batchActionOverrides[t.id] = (preferences.tier1BatchActions[key] == "restart") ? "restart" : "quit"
-                    }
-                }
-            } else if t.running && !isDefaultSafe && t.rssMiB >= Double(preferences.dynamicThresholdMB) {
-                thirdPartyRunning.append(t)
+        // 1.5 Optional Recent Headless Feedback Banner (multi-item independent recovery)
+        if let fb = recentFeedback {
+            let fbColor: NSColor
+            switch fb.tone {
+            case "ok": fbColor = dotGreen
+            case "err": fbColor = Self.hex(0xEF4444)
+            default: fbColor = Self.hex(0xF59E0B)
             }
-        }
-        thirdPartyRunning.sort { $0.rssMiB > $1.rssMiB }
+            let rowH: CGFloat = 26
+            let visibleRows = min(fb.items.count, 4)
+            let itemsAreaH: CGFloat = fb.items.isEmpty ? 0 : (CGFloat(visibleRows) * rowH + 6)
+            let bannerH: CGFloat = 46 + itemsAreaH
+            let fbCard = FlippedPopoverView(frame: NSRect(x: pad, y: y, width: innerW, height: bannerH))
+            styleView(fbCard, bg: cardBg, bd: fbColor.withAlphaComponent(0.45), r: 10, bw: 1)
 
-        let canBatch = !batchCandidateIDs.isEmpty && (snapshot?.canExecute == true)
-        let primaryTitle = batchCandidateIDs.isEmpty
-            ? L("当前未选运行项", "目前未選執行項", "No Active Selection")
-            : L("一键轻刷 · ", "一鍵輕整理 · ", "Quick Refresh · ") + Self.fmtMiB(tier1TotalMB)
+            let fbDot = NSView(frame: NSRect(x: 11, y: 14, width: 7, height: 7))
+            styleView(fbDot, bg: fbColor, r: 3.5)
+            fbCard.addSubview(fbDot)
+
+            addLabel(to: fbCard, text: fb.title, frame: NSRect(x: 24, y: 9, width: innerW - 54, height: 16), size: 11.5, weight: .bold, color: txt1)
+            addLabel(to: fbCard, text: fb.detail, frame: NSRect(x: 24, y: 26, width: innerW - 36, height: 16), size: 10.5, color: txt2)
+
+            let closeBtn = addBtn(
+                to: fbCard,
+                frame: NSRect(x: innerW - 26, y: 6, width: 20, height: 20),
+                title: "×",
+                size: 13,
+                weight: .semibold,
+                align: .center,
+                action: #selector(handleDismissFeedback),
+                fg: (txt3, txt1),
+                r: 5
+            )
+            closeBtn.setAccessibilityLabel(L("关闭执行结果提示", "關閉執行結果提示", "Dismiss result notice"))
+
+            if !fb.items.isEmpty {
+                let listW = innerW - 22
+                let totalListH = CGFloat(fb.items.count) * rowH
+                let container = FlippedPopoverView(frame: NSRect(x: 0, y: 0, width: listW, height: totalListH))
+                for (idx, item) in fb.items.enumerated() {
+                    let rowY = CGFloat(idx) * rowH
+                    let isRecover = (item.kind == .recover)
+                    let itemColor = isRecover ? Self.hex(0xEF4444) : accent
+                    let dot = NSView(frame: NSRect(x: 4, y: rowY + 9, width: 6, height: 6))
+                    styleView(dot, bg: itemColor, r: 3)
+                    container.addSubview(dot)
+
+                    let prefix = isRecover ? L("重开失败：", "重開失敗：", "Failed: ") : L("已退出：", "已結束：", "Quit: ")
+                    addLabel(
+                        to: container,
+                        text: prefix + item.displayName,
+                        frame: NSRect(x: 15, y: rowY + 4, width: listW - 102, height: 18),
+                        size: 10.5,
+                        weight: .medium,
+                        color: txt1
+                    )
+                    let btnTitle = isRecover ? L("恢复", "還原", "Recover") : L("重开", "重開", "Reopen")
+                    let actionSel = isRecover ? #selector(handleRecoverTarget(_:)) : #selector(handleReopenTarget(_:))
+                    let recoveryEnabled = !isRefreshing
+                    let actBtn = addBtn(
+                        to: container,
+                        frame: NSRect(x: listW - 82, y: rowY + 2, width: 78, height: 22),
+                        title: btnTitle,
+                        size: 10.5,
+                        weight: .semibold,
+                        align: .center,
+                        action: actionSel,
+                        bg: isRecover ? (itemColor.withAlphaComponent(0.18), itemColor.withAlphaComponent(0.28)) : (softBg, softHi),
+                        bd: isRecover ? (itemColor.withAlphaComponent(0.45), itemColor.withAlphaComponent(0.65)) : (softBd, cardBdHi),
+                        fg: (recoveryEnabled ? txt1 : txt3, txt1),
+                        r: 6,
+                        bw: 1,
+                        id: item.targetID,
+                        enabled: recoveryEnabled
+                    )
+                    actBtn.alphaValue = recoveryEnabled ? 1.0 : 0.55
+                    actBtn.setAccessibilityLabel(
+                        isRecover
+                            ? L("手动恢复 ", "手動還原 ", "Recover ") + item.displayName
+                            : L("重新打开 ", "重新開啟 ", "Reopen ") + item.displayName
+                    )
+                }
+
+                if fb.items.count > 4 {
+                    let scroll = NSScrollView(frame: NSRect(x: 11, y: 45, width: listW, height: itemsAreaH - 6))
+                    scroll.drawsBackground = false
+                    scroll.hasVerticalScroller = true
+                    scroll.documentView = container
+                    fbCard.addSubview(scroll)
+                } else {
+                    container.frame = NSRect(x: 11, y: 45, width: listW, height: totalListH)
+                    fbCard.addSubview(container)
+                }
+            }
+
+            root.addSubview(fbCard)
+            y += bannerH + 10
+        }
+
+        // 2. Tier 1 candidates & Tier 2 Top 3 (authoritative session selection passed from host)
+        let selectionPrefs = preferences.toSelectionPreferences()
+        let resolvedTier1: ResolvedTier1Selection
+        if isRefreshing {
+            resolvedTier1 = ResolvedTier1Selection(eligibleTargetIDs: [], selectedTargetIDs: [], selectedTotalRSSMiB: 0, batchActionOverrides: [:])
+        } else if let injected = resolvedBatchSelection {
+            resolvedTier1 = injected
+        } else {
+            resolvedTier1 = TargetSelectionResolver.resolveTier1Selection(targets: snapshot?.targets ?? [], preferences: selectionPrefs)
+        }
+        batchCandidateIDs = resolvedTier1.selectedTargetIDs
+        batchActionOverrides = resolvedTier1.batchActionOverrides
+        let tier1TotalMB = resolvedTier1.selectedTotalRSSMiB
+
+        var thirdPartyRunning: [TargetSnapshot] = []
+        if !isRefreshing {
+            for t in (snapshot?.targets ?? []) where t.tier != .repair {
+                if TargetSelectionResolver.isIgnored(t, preferences: selectionPrefs) { continue }
+                if TargetSelectionResolver.isDisabled(t, preferences: selectionPrefs) { continue }
+                let isInTier1 = TargetSelectionResolver.isInTier1(t, preferences: selectionPrefs)
+                if !isInTier1 && t.running && t.tier != .safe && t.rssMiB >= Double(preferences.dynamicThresholdMB) {
+                    thirdPartyRunning.append(t)
+                }
+            }
+            thirdPartyRunning.sort { $0.rssMiB > $1.rssMiB }
+        }
+
+        let hasValidAnchor = (snapshotID ?? 0) > 0 && (snapshotAnchor != nil)
+        let canBatch = !isRefreshing && !batchCandidateIDs.isEmpty && (snapshot?.canExecute == true) && hasValidAnchor
+        let primaryTitle: String
+        if isRefreshing {
+            primaryTitle = L("正在同步当前状态…", "正在同步目前狀態…", "Syncing live state…")
+        } else if isExternalSelectionExpired && batchCandidateIDs.isEmpty {
+            primaryTitle = L("预选已过期（已清空）", "預選已過期（已清空）", "Preselection Expired")
+        } else if isExternalSelectionActive && batchCandidateIDs.isEmpty {
+            primaryTitle = L("临时预选为空", "臨時預選為空", "Preselection Empty")
+        } else if batchCandidateIDs.isEmpty {
+            primaryTitle = L("当前未选运行项", "目前未選執行項", "No Active Selection")
+        } else if isExternalSelectionActive {
+            primaryTitle = L("预选轻刷（需确认）· ", "預選輕整理（需確認）· ", "Preselected (Confirm) · ") + Self.fmtMiB(tier1TotalMB)
+        } else {
+            primaryTitle = L("一键轻刷 · ", "一鍵輕整理 · ", "Quick Refresh · ") + Self.fmtMiB(tier1TotalMB)
+        }
         let priBg: (NSColor, NSColor) = canBatch
             ? (Self.hex(isDark ? 0x0E9F6E : 0x059669), Self.hex(isDark ? 0x10B981 : 0x047857))
             : (cardBg, cardBg)
@@ -319,7 +466,7 @@ final class MenuBarPopoverController: NSViewController {
             ? (Self.hex(0xFFFFFF, isDark ? 0.16 : 0.22), Self.hex(0xFFFFFF, 0.28))
             : (cardBd, cardBd)
         let priFg: (NSColor, NSColor) = canBatch ? (.white, .white) : (txt3, txt3)
-        _ = addBtn(
+        let batchBtn = addBtn(
             to: root,
             frame: NSRect(x: pad, y: y, width: innerW, height: 36),
             title: primaryTitle,
@@ -327,7 +474,7 @@ final class MenuBarPopoverController: NSViewController {
             weight: .bold,
             align: .center,
             action: #selector(handleBatchRefresh),
-            symbol: canBatch ? "bolt.fill" : "checkmark.circle",
+            symbol: canBatch ? "bolt.fill" : (isRefreshing ? "arrow.triangle.2.circlepath" : "checkmark.circle"),
             bg: priBg,
             bd: priBd,
             fg: priFg,
@@ -335,6 +482,7 @@ final class MenuBarPopoverController: NSViewController {
             bw: 1,
             enabled: canBatch
         )
+        batchBtn.setAccessibilityLabel(primaryTitle)
         y += 48
 
         // 3. Top 3 Memory Consumers
@@ -352,7 +500,13 @@ final class MenuBarPopoverController: NSViewController {
         y += 22
 
         let topSlice = Array(thirdPartyRunning.prefix(3))
-        if topSlice.isEmpty {
+        if isRefreshing {
+            let loadingCard = FlippedPopoverView(frame: NSRect(x: pad, y: y, width: innerW, height: 36))
+            styleView(loadingCard, bg: cardBg.withAlphaComponent(isDark ? 0.5 : 0.65), bd: cardBd, r: 9, bw: 1)
+            addLabel(to: loadingCard, text: L("正在获取最新运行列表…", "正在取得最新執行清單…", "Fetching live running apps…"), frame: NSRect(x: 10, y: 10, width: innerW - 20, height: 16), size: 11.5, color: txt3, align: .center)
+            root.addSubview(loadingCard)
+            y += 44
+        } else if topSlice.isEmpty {
             let emptyCard = FlippedPopoverView(frame: NSRect(x: pad, y: y, width: innerW, height: 34))
             styleView(emptyCard, bg: cardBg.withAlphaComponent(isDark ? 0.5 : 0.65), bd: cardBd, r: 9, bw: 1)
             addLabel(to: emptyCard, text: L("当前无高占用运行中第三方软件", "目前無高佔用執行中第三方軟體", "No high-memory third-party apps running"), frame: NSRect(x: 10, y: 9, width: innerW - 20, height: 16), size: 11.5, color: txt3, align: .center)
@@ -378,7 +532,8 @@ final class MenuBarPopoverController: NSViewController {
                 addLabel(to: rowView, text: nameText, frame: NSRect(x: 41, y: 12, width: 146, height: 18), size: 12.5, weight: .semibold, color: txt1)
                 addLabel(to: rowView, text: Self.fmtMiB(app.rssMiB), frame: NSRect(x: 189, y: 13, width: 63, height: 16), size: 11.5, weight: .semibold, color: txt2, align: .right, mono: true)
 
-                _ = addBtn(
+                let quitEnabled = !isRefreshing && (snapshot?.canExecute == true) && hasValidAnchor && !TargetSelectionResolver.isDisabled(app, preferences: selectionPrefs)
+                let quitBtn = addBtn(
                     to: rowView,
                     frame: NSRect(x: innerW - 56, y: 9, width: 46, height: 24),
                     title: L("退出", "結束", "Quit"),
@@ -388,11 +543,13 @@ final class MenuBarPopoverController: NSViewController {
                     action: #selector(handleSingleQuit(_:)),
                     bg: (softBg, softHi),
                     bd: (softBd, cardBdHi),
-                    fg: (txt1, txt1),
+                    fg: (quitEnabled ? txt1 : txt3, txt1),
                     r: 6.5,
                     bw: 1,
-                    id: app.id
+                    id: app.id,
+                    enabled: quitEnabled
                 )
+                quitBtn.setAccessibilityLabel(L("正常退出 ", "正常結束 ", "Quit ") + displayName(for: app))
 
                 root.addSubview(rowView)
                 y += 48
@@ -404,6 +561,7 @@ final class MenuBarPopoverController: NSViewController {
         addLabel(to: root, text: L("卡顿急救（始终确认）", "卡頓急救（始終確認）", "Quick Rescue (Always Confirm)"), frame: NSRect(x: pad, y: y, width: innerW, height: 16), size: 11.5, weight: .semibold, color: txt3)
         y += 22
 
+        let rescueEnabled = !isRefreshing && (snapshot?.canExecute == true) && hasValidAnchor
         let rescueDefs: [(id: String, title: String, sym: String)] = [
             ("finder", L("访达卡死", "Finder 卡死", "Finder"), "face.smiling"),
             ("control_center", L("控制中心", "控制中心", "Control Ctr"), "slider.horizontal.3"),
@@ -415,6 +573,7 @@ final class MenuBarPopoverController: NSViewController {
         let cellH: CGFloat = 42
         for idx in 0..<rescueDefs.count {
             let item = rescueDefs[idx]
+            let tileEnabled = rescueEnabled && !selectionPrefs.disabledRuleIDs.contains(item.id)
             let tile = addBtn(
                 to: root,
                 frame: NSRect(x: pad + CGFloat(idx % 2) * (cellW + gap), y: y + CGFloat(idx / 2) * (cellH + gap), width: cellW, height: cellH),
@@ -427,8 +586,11 @@ final class MenuBarPopoverController: NSViewController {
                 bd: (cardBd, cardBdHi),
                 r: 10,
                 bw: 1,
-                id: item.id
+                id: item.id,
+                enabled: tileEnabled
             )
+            tile.alphaValue = tileEnabled ? 1.0 : 0.62
+            tile.setAccessibilityLabel(L("卡顿急救：", "卡頓急救：", "Rescue: ") + item.title)
 
             let badge = NSView(frame: NSRect(x: 9, y: 8, width: 26, height: 26))
             styleView(badge, bg: iconBg, bd: iconBd, r: 7, bw: 1)
@@ -439,7 +601,7 @@ final class MenuBarPopoverController: NSViewController {
             badge.addSubview(symView)
             tile.addSubview(badge)
 
-            addLabel(to: tile, text: item.title, frame: NSRect(x: 43, y: 12, width: cellW - 51, height: 18), size: 12, weight: .semibold, color: txt1)
+            addLabel(to: tile, text: item.title, frame: NSRect(x: 43, y: 12, width: cellW - 51, height: 18), size: 12, weight: .semibold, color: tileEnabled ? txt1 : txt3)
         }
         y += cellH * 2 + gap + 12
 
@@ -484,28 +646,43 @@ final class MenuBarPopoverController: NSViewController {
     }
 
     @objc private func handleBatchRefresh() {
-        onAction?("batch", batchCandidateIDs, batchActionOverrides)
+        guard !isRefreshing else { return }
+        onAction?("batch", batchCandidateIDs, batchActionOverrides, snapshotID, snapshotAnchor)
     }
 
     @objc private func handleSingleQuit(_ sender: NSButton) {
-        guard let id = sender.identifier?.rawValue, !id.isEmpty else { return }
-        onAction?("singleQuit", [id], [:])
+        guard !isRefreshing, let id = sender.identifier?.rawValue, !id.isEmpty else { return }
+        onAction?("singleQuit", [id], [:], snapshotID, snapshotAnchor)
     }
 
     @objc private func handleRescue(_ sender: NSButton) {
-        guard let id = sender.identifier?.rawValue, !id.isEmpty else { return }
-        onAction?("repair", [id], [:])
+        guard !isRefreshing, let id = sender.identifier?.rawValue, !id.isEmpty else { return }
+        onAction?("repair", [id], [:], snapshotID, snapshotAnchor)
+    }
+
+    @objc private func handleRecoverTarget(_ sender: NSButton) {
+        guard !isRefreshing, let id = sender.identifier?.rawValue, !id.isEmpty else { return }
+        onAction?("recover", [id], [:], snapshotID, snapshotAnchor)
+    }
+
+    @objc private func handleReopenTarget(_ sender: NSButton) {
+        guard !isRefreshing, let id = sender.identifier?.rawValue, !id.isEmpty else { return }
+        onAction?("reopen", [id], [:], snapshotID, snapshotAnchor)
+    }
+
+    @objc private func handleDismissFeedback() {
+        onDismissFeedback?()
     }
 
     @objc private func handleSeeAllTargets() {
-        onAction?("openTab", ["targets"], [:])
+        onAction?("openTab", ["targets"], [:], nil, nil)
     }
 
     @objc private func handleOpenHome() {
-        onAction?("openTab", ["overview"], [:])
+        onAction?("openTab", ["overview"], [:], nil, nil)
     }
 
     @objc private func handleOpenSettings() {
-        onAction?("openTab", ["settings"], [:])
+        onAction?("openTab", ["settings"], [:], nil, nil)
     }
 }
